@@ -1,11 +1,12 @@
 import perfectionist from 'eslint-plugin-perfectionist';
+import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 const natural = perfectionist.configs['recommended-natural'];
 
-export default tseslint.config(
+export default defineConfig(
   {
-    ignores: ['dist/**', 'test-results/**', 'playwright-report/**', 'node_modules/**'],
+    ignores: ['dist/**', 'test-results/**', 'playwright-report/**'],
   },
   {
     extends: [tseslint.configs.base, natural],
@@ -32,7 +33,7 @@ export default tseslint.config(
             'madlan',
             'react',
             'value-external',
-            ['type-internal', 'value-internal', 'tsconfig-path'],
+            ['type-internal', 'value-internal'],
             ['type-parent', 'type-sibling', 'type-index', 'value-parent', 'value-sibling', 'value-index'],
             'side-effect',
             'style',
@@ -43,10 +44,6 @@ export default tseslint.config(
           newlinesBetween: 1,
           newlinesInside: 0,
           order: 'asc',
-          tsconfig: {
-            filename: 'tsconfig.json',
-            rootDir: '.',
-          },
           type: 'natural',
         },
       ],
@@ -63,7 +60,7 @@ export default tseslint.config(
               groupName: 'identifiers',
             },
             {
-              elementNamePattern: ['^className$', '^class$', '^style$', '^variant$', '^size$', '^color$'],
+              elementNamePattern: ['^className$', '^style$', '^variant$', '^size$', '^color$'],
               groupName: 'styling',
             },
             {
@@ -71,7 +68,7 @@ export default tseslint.config(
               groupName: 'accessibility',
             },
             {
-              elementNamePattern: ['^on[A-Z].+', '^handle[A-Z].+'],
+              elementNamePattern: ['^on[A-Z].+'],
               groupName: 'callback',
             },
           ],

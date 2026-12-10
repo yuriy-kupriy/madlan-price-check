@@ -53,7 +53,7 @@ export const PriceResult = memo(function PriceResult({ r }: { r: CheckResponse }
 
           <RangeBar asking={f.askingPrice} avg={f.baseline} high={f.high} low={f.low} />
           <div className={`${ui.muted} ${ui.small}`}>
-            {t('basedOn', { from: `⁦${f.windowFrom}`, quarters: f.quarters, to: `${f.windowTo}⁩` })}
+            {t('basedOn', { from: `\u2066${f.windowFrom}`, quarters: f.quarters, to: `${f.windowTo}\u2069` })}
           </div>
 
           <blockquote className={s.explanation}>

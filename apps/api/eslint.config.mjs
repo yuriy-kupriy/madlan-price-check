@@ -1,11 +1,12 @@
 import perfectionist from 'eslint-plugin-perfectionist';
+import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 const natural = perfectionist.configs['recommended-natural'];
 
-export default tseslint.config(
+export default defineConfig(
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**'],
+    ignores: ['dist/**', 'coverage/**'],
   },
   {
     extends: [tseslint.configs.base, natural],
@@ -41,10 +42,6 @@ export default tseslint.config(
           newlinesBetween: 1,
           newlinesInside: 0,
           order: 'asc',
-          tsconfig: {
-            filename: 'tsconfig.json',
-            rootDir: '.',
-          },
           type: 'natural',
         },
       ],

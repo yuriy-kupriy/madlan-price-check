@@ -8,6 +8,8 @@ import { placeName } from '@/lib/format';
 
 import type { FormState } from './usePriceForm';
 
+const enNumber = new Intl.NumberFormat('en-US');
+
 /** The fields as the text box words them. */
 export function toSentence(f: FormState, cities: MetaResponse['cities'], t: TFunction, lang: string) {
   const city = cities.find((c) => c.id === f.cityCode);
@@ -17,6 +19,6 @@ export function toSentence(f: FormState, cities: MetaResponse['cities'], t: TFun
     neighborhood && placeName(neighborhood, lang),
     city && placeName(city, lang),
     f.sizeSqm != null && t('sentence.size', { n: f.sizeSqm }),
-    f.askingPrice != null && t('sentence.price', { n: f.askingPrice.toLocaleString('en-US') }),
+    f.askingPrice != null && t('sentence.price', { n: enNumber.format(f.askingPrice) }),
   ]).join(', ');
 }

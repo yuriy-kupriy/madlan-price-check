@@ -7,7 +7,7 @@
     "root": "../.."
   },
   "files": {
-    "includes": ["**", "!**/dist", "!!**/dist"]
+    "includes": ["**", "!!**/dist", "!!**/coverage"]
   },
   "formatter": {
     "enabled": true,

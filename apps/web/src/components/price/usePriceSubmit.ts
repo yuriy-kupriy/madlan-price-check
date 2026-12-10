@@ -1,4 +1,4 @@
-import type { CheckRequest, Property } from '@madlan/shared';
+import type { CheckRequest, Lang, Property } from '@madlan/shared';
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ export function usePriceSubmit(
   fill: (p: Partial<Property>) => void,
   onArea: (s: Selection, f: FlyTarget) => void,
 ) {
-  const lang = useTranslation().i18n.language as 'en' | 'he';
+  const lang: Lang = useTranslation().i18n.language === 'en' ? 'en' : 'he';
   const sync = useTextSync(form);
   const last = useRef<CheckRequest | null>(null);
   // The values Check was refused for; any edit makes a new object, which hides the message.
@@ -41,12 +41,13 @@ export function usePriceSubmit(
   });
 
   // Language switch → re-run the last check (from the parsed form) so the explanation matches the UI.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only re-run when language changes
   useEffect(() => {
     if (last.current && check.data) {
       last.current = { ...last.current, lang, property: toProperty(form.state.values) };
       check.mutate(last.current);
     }
-  }, [lang]); // biome-ignore lint/correctness/useExhaustiveDependencies: intentional narrow deps
+  }, [lang]);
 
   const submit = () => {
     const { property, text } = sync.request(form.state.values);
