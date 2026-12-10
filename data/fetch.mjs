@@ -1,6 +1,6 @@
 // Downloads public source snapshots into data/raw. Run: node data/fetch.mjs
 // Snapshots are committed so the app never depends on gov APIs at runtime.
-import { writeFile, mkdir } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 
 const RAW = new URL('./raw/', import.meta.url);
 // CBS locality codes for every city that appears in the Madlan sample CSV.
@@ -42,15 +42,18 @@ async function fredIndex() {
   console.log('fred ok');
 }
 
+// Fetched into nadlan.tmp/ and swapped in at the end: removed neighborhoods leave no stale file, and a crash keeps the old set.
 async function nadlan() {
-  await mkdir(new URL('nadlan/', RAW), { recursive: true });
+  const tmp = new URL('nadlan.tmp/', RAW);
+  await rm(tmp, { recursive: true, force: true });
+  await mkdir(tmp, { recursive: true });
   let n = 0;
   for (const code of CITY_CODES) {
     const s = await get(`https://data.nadlan.gov.il/api/pages/settlement/buy/${code}.json`);
-    await save(`nadlan/settlement-${code}.json`, s);
+    await save(`nadlan.tmp/settlement-${code}.json`, s);
     for (const nb of s.otherNeighborhoods ?? []) {
       try {
-        await save(`nadlan/neighborhood-${nb.id}.json`, await get(`https://data.nadlan.gov.il/api/pages/neighborhood/buy/${nb.id}.json`));
+        await save(`nadlan.tmp/neighborhood-${nb.id}.json`, await get(`https://data.nadlan.gov.il/api/pages/neighborhood/buy/${nb.id}.json`));
         n++;
       } catch (e) {
         console.warn('skip', code, nb.id, e.message);
@@ -59,6 +62,8 @@ async function nadlan() {
     }
     console.log('nadlan', code, s.settlementName, (s.otherNeighborhoods ?? []).length);
   }
+  await rm(new URL('nadlan/', RAW), { recursive: true, force: true });
+  await rename(tmp, new URL('nadlan/', RAW));
   console.log('nadlan neighborhoods', n);
 }
 
