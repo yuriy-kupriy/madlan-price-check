@@ -55,5 +55,12 @@ export function usePriceSubmit(
     check.mutate(last.current);
   };
 
-  return { check, needLocation, submit };
+  /** Back to an empty form and no answer. The text box refs clear themselves when the fields empty. */
+  const reset = () => {
+    form.reset();
+    check.reset();
+    setRefused(null);
+  };
+
+  return { check, needLocation, reset, submit };
 }

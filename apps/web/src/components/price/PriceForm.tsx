@@ -21,12 +21,23 @@ interface Props {
   form: PriceFormApi;
   onPickCity: (id: null | number) => void;
   onPickQuarter: (id: null | number) => void;
+  onReset: () => void;
   onSubmit: () => void;
   pending: boolean;
   quarterId: null | number;
 }
 
-export function PriceForm({ cities, city, form, onPickCity, onPickQuarter, onSubmit, pending, quarterId }: Props) {
+export function PriceForm({
+  cities,
+  city,
+  form,
+  onPickCity,
+  onPickQuarter,
+  onReset,
+  onSubmit,
+  pending,
+  quarterId,
+}: Props) {
   const { i18n, t } = useTranslation();
   const lang = i18n.language;
   const locale = lang === 'he' ? 'he-IL' : 'en-US';
@@ -138,6 +149,10 @@ export function PriceForm({ cities, city, form, onPickCity, onPickQuarter, onSub
       </Fieldset.Root>
       <Button type="submit" className={s.submit} variant="primary" disabled={pending} focusableWhenDisabled>
         {pending ? t('checking') : t('check')}
+      </Button>
+      {/* disabled while pending: a late answer would fill the form again */}
+      <Button disabled={pending} onClick={onReset}>
+        {t('reset')}
       </Button>
     </form>
   );
