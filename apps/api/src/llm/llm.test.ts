@@ -20,6 +20,16 @@ describe('LlmService failure handling', () => {
     delete process.env.LLM_PROVIDER;
     delete process.env.LLM_API_KEY;
     delete process.env.LLM_MODEL;
+    delete process.env.LLM_TIMEOUT_MS;
+  });
+
+  it('refuses to start with a timeout that is not a positive number of ms', () => {
+    for (const bad of ['8s', '0', '-1']) {
+      process.env.LLM_TIMEOUT_MS = bad;
+      expect(() => service(), bad).toThrow(/LLM_TIMEOUT_MS/);
+    }
+    process.env.LLM_TIMEOUT_MS = '5000';
+    expect(() => service()).not.toThrow();
   });
 
   it('returns null (never throws) on errors and opens the circuit after 3 failures', async () => {

@@ -9,7 +9,6 @@ import { LlmCacheRepository } from './llm-cache.repository';
 // First is primary, the rest are OpenRouter fallbacks (it accepts at most 3).
 const DEFAULT_MODELS = 'google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-lightning:free,openrouter/free';
 type Model = Parameters<typeof createOpenRouterText>[0];
-const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS ?? 8000);
 const BREAKER_FAILURES = 3;
 const BREAKER_OPEN_MS = 60_000;
 const MEMO_MAX = 2000;
@@ -32,10 +31,13 @@ export class LlmService {
   private openUntil = 0;
 
   private readonly provider = process.env.LLM_PROVIDER || 'null';
+  private readonly timeoutMs = Number(process.env.LLM_TIMEOUT_MS || 8000);
 
   constructor(private readonly cache: LlmCacheRepository) {
     if (!['null', 'openrouter'].includes(this.provider))
       throw new Error(`LLM_PROVIDER must be null or openrouter, got "${this.provider}"`);
+    if (!(this.timeoutMs > 0))
+      throw new Error(`LLM_TIMEOUT_MS must be a positive number of ms, got "${process.env.LLM_TIMEOUT_MS}"`);
   }
 
   async complete(
@@ -91,7 +93,7 @@ export class LlmService {
       import('@tanstack/ai-openrouter'),
     ]);
     const abortController = new AbortController();
-    const timer = setTimeout(() => abortController.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => abortController.abort(), this.timeoutMs);
     try {
       const { text } = await chat({
         abortController,
@@ -113,7 +115,7 @@ export class LlmService {
         threadId: randomUUID(), // required by chat(); each call is its own one-turn thread
       });
       // An aborted run can resolve with partial text; neither that nor a blank reply may be cached.
-      if (abortController.signal.aborted) throw new Error(`timeout of ${TIMEOUT_MS}ms exceeded`);
+      if (abortController.signal.aborted) throw new Error(`timeout of ${this.timeoutMs}ms exceeded`);
       if (!text.trim()) throw new Error('empty reply');
       return text;
     } finally {
