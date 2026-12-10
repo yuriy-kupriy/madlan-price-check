@@ -61,11 +61,11 @@ export class IngestService {
       const l = it.localities;
       const code = Number(l.ID.id);
       const s = this.readJson(`nadlan/settlement-${code}.json`);
-      const name = l.name_heb.replace(/\s+-/, '-').trim();
+      const name = l.name_heb.replace(/\s+-/g, '-').trim();
       await w.insertArea({
         cityId: code,
         id: code,
-        nameEn: l.name_eng ? titleCase(l.name_eng.replace(/\s+-\s+/, '-')) : null,
+        nameEn: l.name_eng ? titleCase(l.name_eng.replace(/\s+-\s+/g, '-')) : null,
         nameHe: name,
         nameNorm: normName(name),
         sourceVersion: s.version,
