@@ -33,6 +33,14 @@ export function pricesFrom(doc: any, type: 'locality' | 'neighborhood', id: numb
   return out;
 }
 
+/** nadlan sends the yearly change as a number, a numeric string or null; 0 is a real "no change". */
+export function yearChangeFrom(doc: any): null | number {
+  const v = doc.trends?.indexes?.priceIncreases;
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
 /** Nominatim returns Polygon or MultiPolygon; the column is MultiPolygon. */
 export function toMultiPolygon(g: null | { coordinates: unknown; type: string }) {
   if (!g) return null;

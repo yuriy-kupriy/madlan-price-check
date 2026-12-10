@@ -6,7 +6,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 
 import { normName, titleCase } from '../common/text';
-import { parseSampleRow, pricesFrom, toMultiPolygon } from './ingest.parsers';
+import { parseSampleRow, pricesFrom, toMultiPolygon, yearChangeFrom } from './ingest.parsers';
 import { IngestRepository, IngestWriter } from './ingest.repository';
 
 // User decision: index values after this quarter are treated as unconfirmed (FRED revises the last point).
@@ -71,7 +71,7 @@ export class IngestService {
         sourceVersion: s.version,
         x: s.x,
         y: s.y,
-        yearChangePct: Number(s.trends?.indexes?.priceIncreases) || null,
+        yearChangePct: yearChangeFrom(s),
       });
       await w.insertPrices(pricesFrom(s, 'locality', code));
     }
@@ -91,7 +91,7 @@ export class IngestService {
         sourceVersion: d.version,
         x: d.x,
         y: d.y,
-        yearChangePct: Number(d.trends?.indexes?.priceIncreases) || null,
+        yearChangePct: yearChangeFrom(d),
       });
       await w.insertPrices(pricesFrom(d, 'neighborhood', d.neighborhoodId));
       n++;
