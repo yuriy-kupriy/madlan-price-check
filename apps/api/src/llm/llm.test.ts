@@ -1,6 +1,7 @@
 import { chat } from '@tanstack/ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { LlmCacheRepository } from './llm-cache.repository';
 import { LlmService } from './llm.service';
 
 vi.mock('@tanstack/ai', () => ({ chat: vi.fn() }));
@@ -21,6 +22,12 @@ describe('LlmService failure handling', () => {
     delete process.env.LLM_API_KEY;
     delete process.env.LLM_MODEL;
     delete process.env.LLM_TIMEOUT_MS;
+  });
+
+  it('treats a cached row that is not text as a miss', async () => {
+    const rowWith = (value: unknown) => new LlmCacheRepository({ query: async () => ({ rows: [{ value }] }) } as any);
+    expect(await rowWith({ city: 'חולון' }).find('k')).toBeNull();
+    expect(await rowWith('hi').find('k')).toBe('hi');
   });
 
   it('refuses to start with a timeout that is not a positive number of ms', () => {

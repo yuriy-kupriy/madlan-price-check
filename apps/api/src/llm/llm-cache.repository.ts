@@ -14,7 +14,8 @@ export class LlmCacheRepository {
 
   async find(key: string): Promise<null | string> {
     const { rows } = await this.db.query(`SELECT value FROM llm_cache WHERE key = $1`, [key]);
-    return rows[0]?.value ?? null;
+    const value: unknown = rows[0]?.value;
+    return typeof value === 'string' ? value : null; // jsonb: a legacy non-string row would crash the reply checks
   }
 
   async save(key: string, value: string): Promise<void> {
