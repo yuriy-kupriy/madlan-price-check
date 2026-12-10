@@ -1,0 +1,236 @@
+/* Shared look for Base UI primitives. Data attributes (data-highlighted, data-disabled, …) come from Base UI. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.label {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.control {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--axis);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.55rem;
+  width: 100%;
+  min-height: 2.25rem;
+}
+.control:focus-visible,
+.control[data-focused] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.control[data-disabled],
+.control:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.textarea {
+  resize: vertical;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: start;
+  cursor: pointer;
+}
+.value[data-placeholder] {
+  color: var(--ink-2);
+}
+.icon {
+  display: flex;
+  color: var(--ink-2);
+}
+
+.inputGroup {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.inputGroup .control {
+  padding-inline-end: 2rem;
+}
+.inputAction {
+  position: absolute;
+  inset-inline-end: 0.35rem;
+  display: flex;
+  padding: 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+}
+
+.positioner {
+  z-index: var(--z-popup);
+  outline: 0;
+}
+.popup {
+  min-width: var(--anchor-width);
+  max-height: min(var(--available-height), 18rem);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.25rem 0;
+  transition:
+    opacity 100ms ease-out,
+    transform 100ms ease-out;
+}
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.98);
+}
+.item {
+  display: grid;
+  grid-template-columns: 1rem 1fr;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem;
+  cursor: default;
+  user-select: none;
+  outline: 0;
+}
+.item[data-highlighted] {
+  background: var(--plane);
+  color: var(--accent-ink);
+}
+.item[data-selected] {
+  font-weight: 600;
+}
+.indicator {
+  grid-column: 1;
+  display: flex;
+}
+.itemText {
+  grid-column: 2;
+}
+.empty:not(:empty) {
+  padding: 0.5rem 0.7rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: var(--radius);
+  padding: 0.55rem 0.9rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.primary {
+  background: var(--accent-ink);
+  color: #fff;
+  width: 100%;
+}
+.primary[data-disabled] {
+  opacity: 0.7;
+  cursor: progress;
+}
+.secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--axis);
+}
+.pill {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--axis);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-weight: 400;
+}
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  font-weight: 400;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: var(--z-popup);
+  transition: opacity 150ms;
+}
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-popup);
+  width: min(560px, calc(100vw - 2rem));
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition:
+    opacity 150ms,
+    transform 150ms;
+}
+.dialog[data-starting-style],
+.dialog[data-ending-style] {
+  opacity: 0;
+  transform: translate(-50%, -48%);
+}
+.dialogTitle {
+  font-size: 1.15rem;
+}
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+.small {
+  font-size: 0.85rem;
+}
+.notice {
+  background: #fff6e0;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.65rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.error {
+  background: #fdecec;
+  border-color: var(--critical);
+}
+.dataTable {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.85rem;
+}
+.dataTable th,
+.dataTable td {
+  padding: 0.3rem 0.4rem;
+  border-block-end: 1px solid var(--hair);
+  text-align: start;
+}

@@ -1,0 +1,45 @@
+{
+  "name": "@madlan/api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "dev": "nest start --watch",
+    "migrate": "node-pg-migrate up -m migrations",
+    "ingest": "node dist/ingest/run.js",
+    "test": "vitest run",
+    "lint": "biome lint . && eslint .",
+    "format": "eslint . --fix && biome format --write .",
+    "format:check": "biome format . && eslint ."
+  },
+  "dependencies": {
+    "@madlan/shared": "*",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/throttler": "^6.0.0",
+    "@tanstack/ai": "^1.13.1",
+    "@tanstack/ai-openrouter": "^1.2.0",
+    "csv-parse": "^7.0.3",
+    "helmet": "^8.0.0",
+    "node-pg-migrate": "^7.0.0",
+    "pg": "^8.13.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0",
+    "zod": "^3.24.0",
+    "zod-to-json-schema": "^3.24.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@nestjs/cli": "^11.0.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-perfectionist": "^5.14.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^3.0.0"
+  }
+}

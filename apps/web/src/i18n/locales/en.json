@@ -1,0 +1,97 @@
+{
+  "title": "Home price check",
+  "subtitle": "Is the asking price reasonable? Compared with official deal averages by neighborhood and room count",
+  "about": "About the data",
+  "close": "Close",
+  "textLabel": "Paste a listing or describe the home",
+  "textPlaceholder": "e.g. 4 rooms in Ramat Aviv, Tel Aviv, 98 sqm, asking 3.9M",
+  "orForm": "or fill in the details",
+  "city": "City",
+  "sentence": { "rooms": "{{n}} rooms", "size": "{{n}} sqm", "price": "asking {{n}} ₪" },
+  "district": "District",
+  "districtNumber": "District {{n}}",
+  "neighborhood": "Neighborhood",
+  "any": "Unknown",
+  "rooms": "Rooms",
+  "size": "Size (sqm)",
+  "price": "Asking price (₪)",
+  "check": "Check",
+  "checking": "Checking…",
+  "error": "The check failed. Try again or use the form.",
+  "needLocation": "Add a location: choose a city or write it in the text box.",
+  "aboutError": "Couldn't open this window. Reload the page and try again.",
+  "missing": "Not recognized: {{fields}}. You can complete them in the form.",
+  "llmDown": "The language model is unavailable right now — details were recognized by rules only.",
+  "parsedBy": {
+    "regex": "Recognized by rules",
+    "llm": "Recognized with AI",
+    "form": "From the form"
+  },
+  "fields": {
+    "cityCode": "city",
+    "neighborhoodId": "neighborhood",
+    "rooms": "rooms",
+    "askingPrice": "price"
+  },
+  "verdict": {
+    "below": "Below the range",
+    "within": "Within the range",
+    "above": "Above the range",
+    "unknown": "No asking price"
+  },
+  "confidence": {
+    "label": "Confidence",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "none": "None"
+  },
+  "range": "Price range",
+  "avg": "Average",
+  "asking": "Asking",
+  "basedOn": "{{quarters}} quarters, {{from}}–{{to}}, adjusted by the home price index",
+  "level": {
+    "neighborhood": "Neighborhood level",
+    "locality": "City level"
+  },
+  "bucket": {
+    "3": "3 rooms",
+    "4": "4 rooms",
+    "5": "5+ rooms",
+    "all": "All homes"
+  },
+  "explSource": {
+    "llm": "AI wording · numbers verified",
+    "template": "Computed"
+  },
+  "trend": "Average deal price by quarter (index-adjusted)",
+  "trendTable": "Table",
+  "quarter": "Quarter",
+  "nominal": "Nominal",
+  "adjusted": "Adjusted",
+  "sampleTitle": "Madlan sample comparison",
+  "sampleText": "Median of {{count}} sample deals in the city: {{median}} ({{diff}} vs. the official average). The sample is unverified and not used in the calculation.",
+  "yearChange": "Yearly change (nadlan.gov.il)",
+  "legend": "Average price (all homes)",
+  "noData": "No data",
+  "deals": "{{n}} quarters",
+  "sources": "Sources: nadlan.gov.il (deal averages), CBS (localities; home price index via FRED), OpenStreetMap / Nominatim (district boundaries, English names).",
+  "quality": {
+    "intro": "The main dataset is nadlan.gov.il's official deal averages. The Madlan sample file is loaded as-is, without cleaning, and shown for comparison only.",
+    "sample_rows": "Sample rows",
+    "sample_parsed": "Rows readable as-is",
+    "sample_city_unmatched": "City not matching the official name",
+    "sample_price_unparsed": "Ambiguous price format",
+    "sample_date_unparsed": "Non-ISO date",
+    "sample_rooms_unparsed": "Rooms written as text",
+    "neighborhoods": "Neighborhoods (nadlan.gov.il)",
+    "neighborhoods_en": "Neighborhoods with English names (OSM)",
+    "price_points": "Quarterly price points",
+    "nadlan_version": "nadlan data version",
+    "neighborhoods_boundary": "Districts with boundaries (Nominatim)"
+  },
+  "mapError": "The map can't be shown right now. The price check still works.",
+  "noMatches": "No matches",
+  "clear": "Clear",
+  "openList": "Open list"
+}

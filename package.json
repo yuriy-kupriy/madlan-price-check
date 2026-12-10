@@ -1,0 +1,26 @@
+{
+  "name": "madlan-price-check",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/shared && npm run build -w apps/api && npm run build -w apps/web",
+    "test": "npm test -w apps/api",
+    "fetch-data": "node data/fetch.mjs",
+    "db:up": "docker compose up -d db",
+    "migrate": "npm run migrate -w apps/api",
+    "ingest": "npm run ingest -w apps/api",
+    "format": "npm run format -w @madlan/api && npm run format -w @madlan/web",
+    "format:check": "npm run format:check -w @madlan/api && npm run format:check -w @madlan/web",
+    "lint": "npm run lint -w @madlan/api && npm run lint -w @madlan/web"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "axios": "^1.22.0"
+  }
+}

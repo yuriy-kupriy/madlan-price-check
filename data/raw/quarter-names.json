@@ -1,0 +1,156 @@
+{
+  "70": {
+    "1": {"he": "רובעים א-ג והתעשייה", "en": "Quarters A-C & Industry"},
+    "2": {"he": "רובעים ו-ז", "en": "Quarters F-G"},
+    "3": {"he": "סיטי והמרינה", "en": "City Center & Marina"},
+    "4": {"he": "רובעים יג-יז", "en": "Quarters 13-17"},
+    "5": {"he": "רובעים ד-ה", "en": "Quarters D-E"},
+    "6": {"he": "רובעים ח-י", "en": "Quarters H-J"},
+    "7": {"he": "רובעים יא-יב", "en": "Quarters 11-12"}
+  },
+  "1200": {
+    "1": {"he": "הנחלים והפרחים", "en": "HaNehalim & HaPrahim"},
+    "2": {"he": "הכרמים והנביאים", "en": "HaKramim & HaNevi'im"},
+    "3": {"he": "מכבים-רעות ומוריה", "en": "Maccabim-Reut & Moriah"}
+  },
+  "2610": {
+    "1": {"he": "מרכז העיר", "en": "City Center"},
+    "2": {"he": "גבעת שרת ונופי אביב", "en": "Givat Sharet & Nofei Aviv"},
+    "3": {"he": "רמת בית שמש ב", "en": "Ramat Beit Shemesh B"},
+    "4": {"he": "רמת בית שמש א וג", "en": "Ramat Beit Shemesh A & C"}
+  },
+  "3000": {
+    "1": {"he": "נווה יעקב", "en": "Neve Yaakov"},
+    "2": {"he": "פסגת זאב", "en": "Pisgat Ze'ev"},
+    "4": {"he": "רמות", "en": "Ramot"},
+    "5": {"he": "רמת אשכול והגבעה הצרפתית", "en": "Ramat Eshkol & French Hill"},
+    "6": {"he": "רמת שלמה", "en": "Ramat Shlomo"},
+    "7": {"he": "מאה שערים וגאולה", "en": "Mea Shearim & Geula"},
+    "8": {"he": "מקור ברוך", "en": "Mekor Baruch"},
+    "9": {"he": "רוממה", "en": "Romema"},
+    "10": {"he": "בית הכרם וקריית משה", "en": "Beit HaKerem & Kiryat Moshe"},
+    "11": {"he": "קריית היובל ועין כרם", "en": "Kiryat HaYovel & Ein Kerem"},
+    "12": {"he": "קטמונים וגבעת מרדכי", "en": "Katamonim & Givat Mordechai"},
+    "13": {"he": "בקעה, קטמון וטלביה", "en": "Baka, Katamon & Talbiya"},
+    "14": {"he": "מרכז העיר ורחביה", "en": "City Center & Rehavia"},
+    "15": {"he": "גבעת שאול והר נוף", "en": "Givat Shaul & Har Nof"},
+    "16": {"he": "הר חומה", "en": "Har Homa"},
+    "17": {"he": "בית וגן ורמת שרת", "en": "Bayit VeGan & Ramat Sharet"},
+    "18": {"he": "תלפיות וארנונה", "en": "Talpiot & Arnona"},
+    "19": {"he": "גילה", "en": "Gilo"},
+    "21": {"he": "בית חנינא ועטרות", "en": "Beit Hanina & Atarot"},
+    "22": {"he": "שועפאט", "en": "Shuafat"},
+    "23": {"he": "א-טור ועיסאוויה", "en": "At-Tur & Isawiya"},
+    "24": {"he": "שייח ג'ראח וואדי ג'וז", "en": "Sheikh Jarrah & Wadi al-Joz"},
+    "25": {"he": "העיר העתיקה", "en": "Old City"},
+    "26": {"he": "סילוואן וראס אל-עמוד", "en": "Silwan & Ras al-Amud"},
+    "27": {"he": "ג'בל מוכבר", "en": "Jabel Mukaber"},
+    "28": {"he": "צור באהר ואום טובא", "en": "Sur Baher & Umm Tuba"},
+    "29": {"he": "בית צפאפא", "en": "Beit Safafa"}
+  },
+  "4000": {
+    "1": {"he": "קריית חיים וקריית שמואל", "en": "Kiryat Haim & Kiryat Shmuel"},
+    "2": {"he": "הנמל ומפרץ חיפה", "en": "Port & Haifa Bay"},
+    "3": {"he": "העיר התחתית", "en": "Downtown"},
+    "4": {"he": "בת גלים וקריית אליעזר", "en": "Bat Galim & Kiryat Eliezer"},
+    "5": {"he": "מרכז הכרמל", "en": "Carmel Center"},
+    "6": {"he": "הדר", "en": "Hadar"},
+    "7": {"he": "נווה שאנן", "en": "Neve Sha'anan"},
+    "8": {"he": "זיו והטכניון", "en": "Ziv & Technion"},
+    "9": {"he": "אחוזה ודניה", "en": "Ahuza & Denya"}
+  },
+  "5000": {
+    "1": {"he": "רמת אביב", "en": "Ramat Aviv"},
+    "2": {"he": "תל ברוך והדר יוסף", "en": "Tel Baruch & Hadar Yosef"},
+    "3": {"he": "הצפון הישן (צפון)", "en": "Old North (north)"},
+    "4": {"he": "בבלי והצפון החדש", "en": "Bavli & New North"},
+    "5": {"he": "לב העיר ונווה צדק", "en": "City Center & Neve Tzedek"},
+    "6": {"he": "מונטיפיורי ושרונה", "en": "Montefiore & Sarona"},
+    "7": {"he": "צפון יפו ותל כביר", "en": "North Jaffa & Tel Kabir"},
+    "8": {"he": "פלורנטין ושפירא", "en": "Florentin & Shapira"},
+    "9": {"he": "יד אליהו וביצרון", "en": "Yad Eliyahu & Bitzaron"},
+    "10": {"he": "התקווה וכפר שלם", "en": "HaTikva & Kfar Shalem"},
+    "11": {"he": "כוכב הצפון וצוקי אביב", "en": "Kokhav HaTzafon & Tzukei Aviv"},
+    "12": {"he": "צהלה ורמת החייל", "en": "Tzahala & Ramat HaHayal"},
+    "13": {"he": "הצפון הישן (דרום)", "en": "Old North (south)"},
+    "14": {"he": "הצפון החדש (כיכר המדינה)", "en": "New North (Kikar HaMedina)"},
+    "15": {"he": "יפו", "en": "Jaffa"}
+  },
+  "6200": {
+    "1": {"he": "מרכז העיר והצפון-מערב", "en": "City Center & Northwest"},
+    "2": {"he": "דרום-מערב", "en": "Southwest"},
+    "3": {"he": "בית וגן וותיקים", "en": "Bayit VeGan & Vatikim"},
+    "4": {"he": "רמת יוסף ועמידר", "en": "Ramat Yosef & Amidar"},
+    "5": {"he": "רמת הנשיא", "en": "Ramat HaNasi"}
+  },
+  "6400": {
+    "1": {"he": "דרום הרצליה", "en": "South Herzliya"},
+    "2": {"he": "מרכז העיר", "en": "City Center"},
+    "3": {"he": "הרצליה פיתוח ונוף ים", "en": "Herzliya Pituach & Nof Yam"}
+  },
+  "6600": {
+    "1": {"he": "דרום חולון והתעשייה", "en": "South Holon & Industry"},
+    "2": {"he": "קריית שרת", "en": "Kiryat Sharet"},
+    "3": {"he": "קריית עבודה", "en": "Kiryat Avoda"},
+    "4": {"he": "קריית פנחס אילון", "en": "Kiryat Pinhas Ayalon"},
+    "5": {"he": "ג'סי כהן ונווה רמז", "en": "Jesse Cohen & Neve Remez"},
+    "6": {"he": "תל גיבורים", "en": "Tel Giborim"},
+    "7": {"he": "קריית בן גוריון וקריית רבין", "en": "Kiryat Ben Gurion & Kiryat Rabin"}
+  },
+  "6900": {
+    "1": {"he": "צפון כפר סבא", "en": "North Kfar Saba"},
+    "2": {"he": "ותיקים והירוקה", "en": "Vatikim & HaYeruka"},
+    "3": {"he": "מרכז העיר", "en": "City Center"},
+    "4": {"he": "ראשונים וקריית ספיר", "en": "Rishonim & Kiryat Sapir"}
+  },
+  "7400": {
+    "1": {"he": "קריית השרון", "en": "Kiryat HaSharon"},
+    "2": {"he": "עין התכלת ונאות הרצל", "en": "Ein HaTchelet & Neot Herzl"},
+    "3": {"he": "מרכז העיר", "en": "City Center"},
+    "4": {"he": "אגמים ונוף גלים", "en": "Agamim & Nof Galim"},
+    "5": {"he": "עיר ימים ורמת פולג", "en": "Ir Yamim & Ramat Poleg"},
+    "6": {"he": "רמת אפרים ורמת חן", "en": "Ramat Efraim & Ramat Chen"}
+  },
+  "7900": {
+    "1": {"he": "נווה גן", "en": "Neve Gan"},
+    "2": {"he": "מרכז העיר וכפר גנים", "en": "City Center & Kfar Ganim"},
+    "3": {"he": "עין גנים", "en": "Ein Ganim"},
+    "4": {"he": "שעריה ומחנה יהודה", "en": "Shaarayim & Mahane Yehuda"},
+    "5": {"he": "עמישב ובילינסון", "en": "Amishav & Beilinson"},
+    "6": {"he": "הדר המושבות וקריית אריה", "en": "Hadar HaMoshavot & Kiryat Arie"},
+    "7": {"he": "נווה עוז", "en": "Neve Oz"},
+    "8": {"he": "כפר גנים ג ובת גנים", "en": "Kfar Ganim C & Bat Ganim"}
+  },
+  "8300": {
+    "1": {"he": "קדמת ראשון ומרום ראשון", "en": "Kidmat Rishon & Merom Rishon"},
+    "2": {"he": "ראשונים ונווה הדרים", "en": "Rishonim & Neve Hadarim"},
+    "3": {"he": "נחלת יהודה ואברמוביץ", "en": "Nahalat Yehuda & Abramovich"},
+    "4": {"he": "רמז וכצנלסון", "en": "Remez & Katznelson"},
+    "5": {"he": "נאות אשלים וקריית ראשון", "en": "Neot Ashalim & Kiryat Rishon"},
+    "6": {"he": "מערב ראשון", "en": "West Rishon"},
+    "7": {"he": "רמת אליהו ונווה ים", "en": "Ramat Eliyahu & Neve Yam"}
+  },
+  "8400": {
+    "1": {"he": "צפון רחובות ומכון ויצמן", "en": "North Rehovot & Weizmann Institute"},
+    "2": {"he": "אושיות וקריית דוד", "en": "Oshiyot & Kiryat David"},
+    "3": {"he": "שעריים ומרמורק", "en": "Shaarayim & Marmorek"},
+    "4": {"he": "רחובות הצעירה וההולנדית", "en": "Young & Dutch Rehovot"}
+  },
+  "8600": {
+    "1": {"he": "הבורסה ונחלת גנים", "en": "Bursa & Nahalat Ganim"},
+    "2": {"he": "תל גנים ותל יהודה", "en": "Tel Ganim & Tel Yehuda"},
+    "3": {"he": "מרום נווה ונווה יהושע", "en": "Merom Nave & Neve Yehoshua"},
+    "4": {"he": "רמת חן ותל השומר", "en": "Ramat Chen & Tel HaShomer"},
+    "5": {"he": "מרכז העיר", "en": "City Center"}
+  },
+  "9000": {
+    "1": {"he": "שכונה ד", "en": "Neighborhood Dalet"},
+    "2": {"he": "שכונות ו ויא", "en": "Neighborhoods Vav & Yud-Alef"},
+    "3": {"he": "נווה מנחם", "en": "Neve Menahem"},
+    "4": {"he": "שכונות ה, ט ונאות לון", "en": "Hei, Tet & Neot Lon"},
+    "5": {"he": "שכונות א-ב", "en": "Neighborhoods Alef-Bet"},
+    "6": {"he": "העיר העתיקה ושכונה ג", "en": "Old City & Gimel"},
+    "7": {"he": "נווה זאב", "en": "Neve Ze'ev"},
+    "8": {"he": "רמות", "en": "Ramot"}
+  }
+}

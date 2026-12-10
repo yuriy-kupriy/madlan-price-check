@@ -1,0 +1,154 @@
+.panel {
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--hair);
+}
+@media (max-width: 800px) {
+  .panel {
+    border-inline-end: 0;
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.or {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.submit {
+  margin-block-start: 0.25rem;
+}
+
+.result {
+  margin-block-start: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.parse {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.headline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.verdict {
+  font-size: 1.15rem;
+}
+.diff {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.badge {
+  font-size: 0.8rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--axis);
+  background: var(--plane);
+}
+.conf-high {
+  border-color: var(--good);
+}
+.conf-medium {
+  border-color: var(--warning);
+}
+.conf-low,
+.conf-none {
+  border-color: var(--critical);
+}
+.scope {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.explanation {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  background: var(--plane);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 4px;
+  line-height: 1.55;
+}
+.src {
+  margin-block-start: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+.src-llm::before {
+  content: "✦ ";
+}
+.src-template::before {
+  content: "∑ ";
+}
+
+.sample {
+  border: 1px dashed var(--axis);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.85rem;
+}
+.chartSkeleton {
+  height: 170px;
+  background: var(--plane);
+  border-radius: var(--radius);
+}
+
+.track {
+  position: relative;
+  height: 14px;
+  background: var(--hair);
+  border-radius: 4px;
+  margin: 0.4rem 0;
+}
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--accent-soft);
+  border-radius: 4px;
+}
+.mark {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 22px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--accent-ink);
+}
+.asking {
+  background: var(--ink);
+  width: 10px;
+  height: 10px;
+  top: 2px;
+  margin-left: -5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.rangeLabels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.85rem;
+}

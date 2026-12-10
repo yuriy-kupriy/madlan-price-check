@@ -1,0 +1,128 @@
+import { createHash, randomUUID } from 'node:crypto';
+
+import type { createOpenRouterText } from '@tanstack/ai-openrouter' with { 'resolution-mode': 'import' };
+
+import { Injectable, Logger } from '@nestjs/common';
+
+import { LlmCacheRepository } from './llm-cache.repository';
+
+// First is primary, the rest are OpenRouter fallbacks (it accepts at most 3).
+const DEFAULT_MODELS = 'google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-lightning:free,openrouter/free';
+type Model = Parameters<typeof createOpenRouterText>[0];
+const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS ?? 8000);
+const BREAKER_FAILURES = 3;
+const BREAKER_OPEN_MS = 60_000;
+const MEMO_MAX = 2000;
+const CACHE_DAYS = 30;
+
+/**
+ * The only door to the model. Every call is cached, time-boxed and behind a circuit breaker.
+ * Returns null instead of throwing: callers always have a deterministic fallback.
+ */
+@Injectable()
+export class LlmService {
+  readonly usage = { cacheHits: 0, calls: 0, failures: 0, inputTokens: 0, outputTokens: 0 };
+  get enabled() {
+    return this.provider !== 'null' && !!process.env.LLM_API_KEY;
+  }
+  private failures = 0;
+  private readonly log = new Logger('LLM');
+  private readonly memo = new Map<string, string>();
+  private readonly models = (process.env.LLM_MODEL || DEFAULT_MODELS).split(',').map((m) => m.trim()) as Model[];
+  private openUntil = 0;
+
+  private readonly provider = process.env.LLM_PROVIDER || 'null';
+
+  constructor(private readonly cache: LlmCacheRepository) {
+    if (!['null', 'openrouter'].includes(this.provider))
+      throw new Error(`LLM_PROVIDER must be null or openrouter, got "${this.provider}"`);
+  }
+
+  async complete(
+    kind: string,
+    system: string,
+    user: string,
+    maxTokens: number,
+    accept: (reply: string) => boolean = () => true,
+  ): Promise<null | string> {
+    if (!this.enabled || Date.now() < this.openUntil) return null;
+    // Spacing does not change the meaning, so it must not cost another call.
+    const text = user.replace(/\s+/g, ' ').trim();
+    const key = createHash('sha256').update(`${this.models}\n${kind}\n${system}\n${text}`).digest('hex');
+
+    const hit = this.memo.get(key) ?? (await this.cache.find(key).catch(() => null));
+    // Rows written before replies were checked may hold rejected text: treat those as a miss.
+    if (hit != null && accept(hit)) {
+      this.usage.cacheHits++;
+      this.remember(key, hit);
+      return hit;
+    }
+
+    try {
+      this.usage.calls++;
+      const text = await this.call(system, user, maxTokens);
+      this.failures = 0;
+      // shortcut: a rejected reply is asked for again next time; add a short negative cache if that burns quota.
+      if (accept(text)) {
+        this.remember(key, text);
+        this.cache.save(key, text).catch((e) => this.log.warn(`cache write failed: ${e.message}`));
+      }
+      return text;
+    } catch (e) {
+      this.usage.failures++;
+      if (++this.failures >= BREAKER_FAILURES) {
+        this.openUntil = Date.now() + BREAKER_OPEN_MS;
+        this.log.warn(`circuit open for ${BREAKER_OPEN_MS / 1000}s`);
+      }
+      this.log.warn(`${kind} failed: ${(e as Error).message}`);
+      return null;
+    }
+  }
+
+  // shortcut: expiry runs only at startup; schedule it if the process starts living for months.
+  async onModuleInit() {
+    await this.cache.deleteOlderThan(CACHE_DAYS).catch((e) => this.log.warn(`cache cleanup failed: ${e.message}`));
+  }
+
+  private async call(system: string, user: string, maxTokens: number): Promise<string> {
+    // TanStack AI exports ESM only, so require() cannot load it.
+    const [{ chat }, { createOpenRouterText }] = await Promise.all([
+      import('@tanstack/ai'),
+      import('@tanstack/ai-openrouter'),
+    ]);
+    const abortController = new AbortController();
+    const timer = setTimeout(() => abortController.abort(), TIMEOUT_MS);
+    try {
+      const { text } = await chat({
+        abortController,
+        adapter: createOpenRouterText(this.models[0], process.env.LLM_API_KEY!),
+        messages: [{ content: user, role: 'user' }],
+        middleware: [
+          {
+            name: 'usage',
+            onUsage: (_ctx, u) => {
+              this.usage.inputTokens += u.promptTokens;
+              this.usage.outputTokens += u.completionTokens;
+            },
+          },
+        ],
+        modelOptions: { maxCompletionTokens: maxTokens, models: this.models, temperature: 0 },
+        reasoning: 'off', // otherwise free models spend the whole token budget thinking and reply with nothing
+        stream: false,
+        systemPrompts: [system],
+        threadId: randomUUID(), // required by chat(); each call is its own one-turn thread
+      });
+      // An aborted run can resolve with partial text; neither that nor a blank reply may be cached.
+      if (abortController.signal.aborted) throw new Error(`timeout of ${TIMEOUT_MS}ms exceeded`);
+      if (!text.trim()) throw new Error('empty reply');
+      return text;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private remember(key: string, value: string) {
+    if (this.memo.size >= MEMO_MAX) this.memo.delete(this.memo.keys().next().value!); // oldest first (Map keeps insertion order)
+    this.memo.set(key, value);
+  }
+}

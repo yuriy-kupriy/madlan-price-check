@@ -1,0 +1,58 @@
+.map {
+  position: absolute;
+  inset: 0;
+}
+.legend {
+  position: absolute;
+  z-index: var(--z-overlay);
+  bottom: 1.5rem;
+  inset-inline-start: 0.75rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.78rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+.legendTitle {
+  font-weight: 600;
+  margin-block-end: 0.25rem;
+}
+.legendRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--axis);
+}
+.tip {
+  font-size: 0.82rem;
+}
+.mapError {
+  position: absolute;
+  z-index: var(--z-overlay);
+  top: 1rem;
+  inset-inline: 1rem;
+}
+
+.quarterLabel {
+  background: rgb(255 255 255 / 0.85);
+  border: 0;
+  box-shadow: none;
+  font-weight: 600;
+  padding: 1px 6px;
+}
+.quarterLabel::before {
+  display: none;
+}
+.quarterLabel:hover {
+  text-decoration: underline;
+}
+.quarterSelected {
+  background: #c2410c;
+  color: #fff;
+}

@@ -1,0 +1,115 @@
+import { z } from 'zod';
+
+export const LANGS = ['he', 'en'] as const;
+export const Lang = z.enum(LANGS);
+export type Lang = z.infer<typeof Lang>;
+
+/** Room buckets published by nadlan.gov.il. '5' means 5+, 'all' is every deal in the area. */
+export const ROOM_BUCKETS = ['3', '4', '5', 'all'] as const;
+export type RoomBucket = (typeof ROOM_BUCKETS)[number];
+
+export function roomBucket(rooms: number | null | undefined): RoomBucket {
+  if (rooms == null) return 'all';
+  if (rooms >= 5) return '5';
+  if (rooms >= 4) return '4';
+  if (rooms >= 3) return '3';
+  return 'all'; // nadlan publishes no bucket under 3 rooms
+}
+
+const AreaId = z.number().int().positive().max(2_147_483_647); // the DB column is int
+export const Property = z.object({
+  cityCode: AreaId.nullable(),
+  neighborhoodId: AreaId.nullable(),
+  rooms: z.number().min(1).max(15).nullable(),
+  sizeSqm: z.number().min(15).max(2000).nullable(),
+  askingPrice: z.number().min(100_000).max(300_000_000).nullable(),
+});
+export type Property = z.infer<typeof Property>;
+
+export const CheckRequest = z
+  .object({
+    text: z.string().trim().max(2000).optional(),
+    property: Property.partial().optional(),
+    lang: z.preprocess((v) => (typeof v === 'string' ? v.toLowerCase() : v), Lang.default('he')),
+  })
+  .refine((r) => r.text || r.property, { message: 'text or property is required' });
+export type CheckRequest = z.input<typeof CheckRequest>;
+
+export type Confidence = 'high' | 'medium' | 'low' | 'none';
+export type Level = 'neighborhood' | 'locality';
+
+/** Every number the explanation may mention lives here. Computed by code, never by the model. */
+export interface Facts {
+  areaLevel: Level;
+  areaName: string;
+  cityName: string;
+  bucket: RoomBucket;
+  /** Index-adjusted average deal price for the bucket over the window, NIS. */
+  baseline: number;
+  low: number;
+  high: number;
+  quarters: number;
+  windowFrom: string; // e.g. 2024-Q2
+  windowTo: string;
+  askingPrice: number | null;
+  /** (asking - baseline) / baseline in percent, rounded. */
+  diffPct: number | null;
+  verdict: 'below' | 'within' | 'above' | 'unknown';
+  confidence: Confidence;
+  /** Neighborhood's 12-month price change published by nadlan.gov.il, percent. */
+  yearChangePct: number | null;
+  sampleMedian: number | null;
+  sampleCount: number;
+}
+
+export interface QuarterPoint {
+  quarter: string;
+  avgPrice: number;
+  adjustedPrice: number;
+}
+
+export interface CheckResponse {
+  property: Property;
+  parse: { source: 'regex' | 'llm' | 'form'; missing: string[]; note?: string };
+  facts: Facts | null;
+  series: QuarterPoint[];
+  explanation: { text: string; source: 'llm' | 'template' };
+  area: { type: Level; id: number; lat: number; lon: number } | null;
+}
+
+export interface AreaFeatureProps {
+  type: Level;
+  id: number;
+  cityCode: number;
+  nameHe: string;
+  nameEn: string | null;
+  baseline: number | null; // 'all' bucket
+  quarters: number;
+  yearChangePct: number | null;
+  sampleCount: number;
+  /** Marker position [lon, lat]. Feature geometry is the district polygon when one exists, else this point. */
+  center: [number, number];
+}
+
+export interface Option {
+  id: number;
+  nameHe: string;
+  nameEn: string | null;
+}
+/** City quarter (UI: "District"). CBS only numbers them; names are ours and may be missing. */
+export interface Quarter {
+  id: number;
+  number: number;
+  nameHe: string | null;
+  nameEn: string | null;
+}
+export type QuarterProps = Quarter & { cityCode: number };
+export interface MetaResponse {
+  cities: (Option & { quarters: Quarter[]; neighborhoods: (Option & { quarterId: number | null })[] })[];
+  indexQuarter: string;
+}
+
+export const quarterLabel = (d: Date | string) => {
+  const dt = typeof d === 'string' ? new Date(d) : d;
+  return `${dt.getUTCFullYear()}-Q${Math.floor(dt.getUTCMonth() / 3) + 1}`;
+};

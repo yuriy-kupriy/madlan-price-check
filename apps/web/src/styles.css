@@ -1,0 +1,42 @@
+/* Global layer: design tokens, reset, and third-party (Leaflet) hooks only. Component styles live in *.module.css. */
+:root {
+  --surface: #ffffff;
+  --plane: #f9f9f9;
+  --ink: #191919;
+  --ink-2: #666666;
+  --hair: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #257de0;
+  --accent-ink: #1757ac;
+  --accent-soft: #9dc8f7;
+  --good: #0aac23;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+  --radius: 6px;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --z-overlay: 1000;
+  --z-popup: 2000;
+  font-family: system-ui, -apple-system, "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif;
+  color: var(--ink);
+  background: var(--plane);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1,
+h2 {
+  margin: 0;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

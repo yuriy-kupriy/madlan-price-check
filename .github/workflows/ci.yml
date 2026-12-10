@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_USER: madlan, POSTGRES_PASSWORD: madlan, POSTGRES_DB: madlan }
+        ports: ['5433:5432']
+        options: --health-cmd "pg_isready -U madlan" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://madlan:madlan@localhost:5433/madlan
+      LLM_PROVIDER: 'null'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build # shared → api → web (tsc typechecks both)
+      - run: npm test
+      - run: npm run migrate
+      - run: npm run ingest # offline: reads the committed data/raw snapshots
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run test:e2e -w apps/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-traces, path: apps/web/test-results, retention-days: 7 }

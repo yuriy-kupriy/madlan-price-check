@@ -1,0 +1,31 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(340px, 420px) 1fr;
+  min-height: 0;
+}
+.mapSlot {
+  position: relative;
+  min-height: 320px;
+  background: var(--hair);
+}
+.mapError {
+  position: absolute;
+  z-index: var(--z-overlay);
+  top: 1rem;
+  inset-inline: 1rem;
+}
+@media (max-width: 800px) {
+  .main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 45dvh auto;
+  }
+  .mapSlot {
+    order: -1;
+  }
+}
