@@ -126,8 +126,10 @@ export class IngestWriter {
         areas.map((a) => JSON.stringify(a.geometry)),
       ],
     );
-    await this.c.query(`UPDATE areas n SET quarter_id = q.id FROM quarters q
-      WHERE n.type = 'neighborhood' AND q.city_id = n.city_id AND ST_Intersects(q.boundary, n.geom)`);
+    // A point on a shared border touches two quarters: ORDER BY makes the pick the same on every run.
+    await this.c.query(`UPDATE areas n SET quarter_id = (SELECT q.id FROM quarters q
+        WHERE q.city_id = n.city_id AND ST_Intersects(q.boundary, n.geom) ORDER BY q.id LIMIT 1)
+      WHERE n.type = 'neighborhood'`);
     return rowCount;
   }
 
