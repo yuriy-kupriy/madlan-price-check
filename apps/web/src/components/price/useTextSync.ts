@@ -87,7 +87,7 @@ export function useTextSync(form: PriceFormApi) {
   };
 
   /** Call after filling the form with a check result: what it read from the text (also by the LLM) keeps the text as is. */
-  const adopt = (sent: CheckRequest, read: Property) => {
+  const adopt = (sent: CheckRequest, read: Partial<Property>) => {
     synced.current = keyOf(form.state.values);
     if (!sent.text) return;
     for (const k of KEYS) {

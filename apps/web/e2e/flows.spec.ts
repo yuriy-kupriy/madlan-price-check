@@ -104,6 +104,44 @@ test('Check is busy while the answer is on its way', async ({ page }) => {
   await expect(page.getByRole('button', { exact: true, name: 'Check' })).toBeEnabled();
 });
 
+/** Holds the first /api/check until release(); later ones pass straight through. */
+async function holdFirstCheck(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  let first = true;
+  await page.route('**/api/check', async (route) => {
+    if (first) {
+      first = false;
+      await held;
+    }
+    await route.continue();
+  });
+  return release;
+}
+
+test('switching language while a check is running answers in the new language', async ({ page }) => {
+  const release = await holdFirstCheck(page);
+  await english(page);
+  await checkText(page, '4 rooms in Haifa, 2.5M');
+  await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+  await page.getByRole('button', { name: 'עברית' }).click();
+  release();
+  await expect(result(page).locator('blockquote')).toContainText('חדרים');
+});
+
+test('a field edited while a check is running keeps the edit', async ({ page }) => {
+  const release = await holdFirstCheck(page);
+  await english(page);
+  await checkText(page, '4 rooms in Haifa');
+  await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+  await page.getByLabel('Rooms').fill('5');
+  release();
+  await expect(result(page)).toBeVisible();
+  await expect(page.getByLabel('Rooms')).toHaveValue('5');
+  // The box is written from the form state, so it shows whether the answer overwrote the edit.
+  await expect(textBox(page)).toHaveValue(/^5 rooms, Haifa/);
+});
+
 test('removing a detail from the text empties its field', async ({ page }) => {
   await english(page);
   await textBox(page).fill('4 rooms in Haifa');
