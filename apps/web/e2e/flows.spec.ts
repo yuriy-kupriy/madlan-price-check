@@ -89,13 +89,21 @@ test('the unverified sample is shown beside the result', async ({ page }) => {
   await expect(result(page)).toContainText('not used in the calculation');
 });
 
-test('Check is busy while the answer is on its way', async ({ page }) => {
+/** Holds requests to `url` until release(); with firstOnly, later ones pass straight through. */
+async function hold(page: Page, url: string, firstOnly = false) {
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));
-  await page.route('**/api/check', async (route) => {
-    await held;
+  let first = true;
+  await page.route(url, async (route) => {
+    if (first || !firstOnly) await held;
+    first = false;
     await route.continue();
   });
+  return release;
+}
+
+test('Check is busy while the answer is on its way', async ({ page }) => {
+  const release = await hold(page, '**/api/check');
   await english(page);
   await checkText(page, '4 rooms in Haifa');
   await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
@@ -104,23 +112,8 @@ test('Check is busy while the answer is on its way', async ({ page }) => {
   await expect(page.getByRole('button', { exact: true, name: 'Check' })).toBeEnabled();
 });
 
-/** Holds the first /api/check until release(); later ones pass straight through. */
-async function holdFirstCheck(page: Page) {
-  let release = () => {};
-  const held = new Promise<void>((r) => (release = r));
-  let first = true;
-  await page.route('**/api/check', async (route) => {
-    if (first) {
-      first = false;
-      await held;
-    }
-    await route.continue();
-  });
-  return release;
-}
-
 test('switching language while a check is running answers in the new language', async ({ page }) => {
-  const release = await holdFirstCheck(page);
+  const release = await hold(page, '**/api/check', true);
   await english(page);
   await checkText(page, '4 rooms in Haifa, 2.5M');
   await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
@@ -130,7 +123,7 @@ test('switching language while a check is running answers in the new language', 
 });
 
 test('a field edited while a check is running keeps the edit', async ({ page }) => {
-  const release = await holdFirstCheck(page);
+  const release = await hold(page, '**/api/check', true);
   await english(page);
   await checkText(page, '4 rooms in Haifa');
   await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
@@ -140,6 +133,17 @@ test('a field edited while a check is running keeps the edit', async ({ page }) 
   await expect(page.getByLabel('Rooms')).toHaveValue('5');
   // The box is written from the form state, so it shows whether the answer overwrote the edit.
   await expect(textBox(page)).toHaveValue(/^5 rooms, Haifa/);
+});
+
+test('a city picked while a check is running is not moved back by the answer', async ({ page }) => {
+  const release = await hold(page, '**/api/check', true);
+  await english(page);
+  await checkText(page, '4 rooms in Haifa');
+  await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+  await pickCity(page, 'Ramat Gan');
+  release();
+  await expect(result(page)).toBeVisible();
+  await expect(field(page, 'City')).toContainText('Ramat Gan');
 });
 
 test('removing a detail from the text empties its field', async ({ page }) => {
@@ -230,12 +234,7 @@ test('live parsing and city list failing still allow a text check', async ({ pag
 });
 
 test('a city picked before the map data arrives still moves the map', async ({ page }) => {
-  let release = () => {};
-  const held = new Promise<void>((r) => (release = r));
-  await page.route('**/api/areas', async (route) => {
-    await held;
-    await route.continue();
-  });
+  const release = await hold(page, '**/api/areas');
   await english(page);
   await pickCity(page, 'Haifa');
   release();

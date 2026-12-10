@@ -34,9 +34,11 @@ export function usePriceSubmit(
     const understood = keepEdits(r.property, sentFrom.current, form.state.values);
     fill(understood); // show what was understood, so the user can correct it
     if (last.current) sync.adopt(last.current, understood);
-    if (r.area && r.property.cityCode) {
+    // Only a location the user did not change meanwhile moves the map (onArea also fills the form).
+    const { cityCode, neighborhoodId } = understood;
+    if (r.area && cityCode && neighborhoodId !== undefined) {
       onArea(
-        { cityCode: r.property.cityCode, neighborhoodId: r.property.neighborhoodId },
+        { cityCode, neighborhoodId },
         {
           key: Date.now(),
           lat: r.area.lat,
