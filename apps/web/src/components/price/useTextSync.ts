@@ -43,6 +43,7 @@ export function useTextSync(form: PriceFormApi) {
     if (!parsed || typed !== form.state.values.text.trim()) return; // a late reply for older text
     const prev = lastParse.current;
     lastParse.current = parsed;
+    const cityBefore = form.state.values.cityCode;
     for (const k of KEYS) {
       const next = parsed[k] ?? null;
       if (next === (prev[k] ?? null)) continue;
@@ -53,9 +54,8 @@ export function useTextSync(form: PriceFormApi) {
         form.setFieldValue(k, null);
       }
     }
-    const { cityCode, neighborhoodId } = form.state.values;
-    const city = meta.data?.cities.find((c) => c.id === cityCode);
-    if (neighborhoodId != null && city && !city.neighborhoods.some((n) => n.id === neighborhoodId))
+    // The server only returns a neighborhood of the city it found, so a new city without one leaves the old one stale.
+    if (form.state.values.cityCode !== cityBefore && parsed.neighborhoodId == null)
       form.setFieldValue('neighborhoodId', null);
     synced.current = keyOf(form.state.values);
   }, [parsed]);

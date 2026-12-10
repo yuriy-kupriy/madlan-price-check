@@ -242,6 +242,33 @@ test('a city picked before the map data arrives still moves the map', async ({ p
   await expect(map(page).locator('.leaflet-tooltip', { hasText: /^Hadar$/ })).toBeVisible();
 });
 
+test('typing another city drops a neighborhood from the old one, even without the city list', async ({ page }) => {
+  await page.route('**/api/meta', (route) => route.abort());
+  const sent: { cityCode?: number; neighborhoodId?: number }[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/check')) sent.push(r.postDataJSON().property ?? {});
+  });
+  await english(page);
+  const shapes = map(page).locator('.leaflet-overlay-pane path.leaflet-interactive');
+  await expect(shapes.first()).toBeVisible();
+  const cities = await shapes.count();
+  await shapes.first().click({ force: true });
+  await expect.poll(() => shapes.count()).toBeGreaterThan(cities); // the city's neighborhoods are drawn
+  await shapes.last().dispatchEvent('click');
+  await check(page); // fields only: shows which city and neighborhood the map picked
+  await expect(result(page)).toBeVisible();
+  const picked = sent[0];
+  expect(picked.neighborhoodId).toBeTruthy();
+
+  const other = picked.cityCode === 4000 ? 'Tel Aviv' : 'Haifa';
+  const parsed = page.waitForResponse('**/api/check/parse');
+  await textBox(page).fill(`3 rooms in ${other}`);
+  await parsed;
+  await check(page);
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1].neighborhoodId).toBeUndefined();
+});
+
 test('reset empties the fields, the text and the answer', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'English' }).click();
