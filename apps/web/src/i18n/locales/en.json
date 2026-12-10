@@ -17,6 +17,7 @@
   "price": "Asking price (₪)",
   "check": "Check",
   "checking": "Checking…",
+  "reset": "Reset",
   "error": "The check failed. Try again or use the form.",
   "needLocation": "Add a location: choose a city or write it in the text box.",
   "aboutError": "Couldn't open this window. Reload the page and try again.",

@@ -203,3 +203,22 @@ test('a city picked before the map data arrives still moves the map', async ({ p
   release();
   await expect(map(page).locator('.leaflet-tooltip', { hasText: /^Hadar$/ })).toBeVisible();
 });
+
+test('reset empties the fields, the text and the answer', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'English' }).click();
+  const box = page.getByLabel('Paste a listing or describe the home');
+  const city = page.getByRole('combobox', { name: 'City' });
+  const listing = '3 rooms in Ramat Gan, 75 sqm, asking 2.6M';
+  await box.fill(listing);
+  await page.getByRole('button', { exact: true, name: 'Check' }).click();
+  await expect(page.getByTestId('result')).toBeVisible();
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(page.getByTestId('result')).toBeHidden();
+  await expect(box).toHaveValue('');
+  await expect(city).not.toContainText('Ramat Gan');
+  await expect(page.getByRole('combobox', { name: 'District' })).toBeDisabled();
+  await expect(page.getByLabel('Rooms')).toHaveValue('');
+  await box.fill(listing); // the same text is read again after a reset
+  await expect(page.getByLabel('Rooms')).toHaveValue('3');
+});

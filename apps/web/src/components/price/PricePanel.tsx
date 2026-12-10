@@ -15,7 +15,7 @@ export function PricePanel() {
   const { t } = useTranslation();
   const { city, fill, form, pickCity, pickQuarter, quarterId, selectArea } = useFilters();
   const cities = useMeta().data?.cities ?? [];
-  const { check, needLocation, submit } = usePriceSubmit(form, fill, selectArea);
+  const { check, needLocation, reset, submit } = usePriceSubmit(form, fill, selectArea);
 
   return (
     <aside className={s.panel}>
@@ -27,6 +27,10 @@ export function PricePanel() {
         quarterId={quarterId}
         onPickCity={pickCity}
         onPickQuarter={pickQuarter}
+        onReset={() => {
+          reset();
+          pickQuarter(null); // the district is not form data
+        }}
         onSubmit={submit}
       />
       <div aria-live="polite">
