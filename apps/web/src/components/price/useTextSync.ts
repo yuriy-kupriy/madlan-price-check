@@ -1,16 +1,17 @@
-import type { CheckRequest, Property } from '@madlan/shared';
+import { type CheckRequest, Property } from '@madlan/shared';
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSelector } from '@tanstack/react-form';
+import { omitBy } from 'lodash-es';
 
 import { useMeta, useParsedText } from '@/hooks/queries';
 
 import { toSentence } from './toSentence';
 import { type FormState, type PriceFormApi, toProperty } from './usePriceForm';
 
-const KEYS = ['cityCode', 'neighborhoodId', 'rooms', 'sizeSqm', 'askingPrice'] as const;
+const KEYS = Property.keyof().options;
 const keyOf = (f: FormState) => KEYS.map((k) => f[k]).join('|');
 
 /**
@@ -61,6 +62,7 @@ export function useTextSync(form: PriceFormApi) {
   }, [parsed]);
 
   // Fields → text.
+  const fieldsKey = keyOf(v);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-render sentence only when structured fields, locale, or meta change
   useEffect(() => {
     const f = form.state.values;
@@ -72,7 +74,7 @@ export function useTextSync(form: PriceFormApi) {
     lastParse.current = {};
     fromText.current = {};
     form.setFieldValue('text', written.current);
-  }, [v.cityCode, v.neighborhoodId, v.rooms, v.sizeSqm, v.askingPrice, i18n.language, meta.data]);
+  }, [fieldsKey, i18n.language, meta.data]);
 
   /**
    * Our own sentence is not sent, so a fields-only search stays off the LLM. With typed text, values
@@ -82,8 +84,7 @@ export function useTextSync(form: PriceFormApi) {
     const property = toProperty(values);
     const text = values.text.trim();
     if (!text || values.text === written.current) return { property };
-    for (const k of KEYS) if (property[k] === fromText.current[k]) delete property[k];
-    return { property, text };
+    return { property: omitBy(property, (val, k) => val === fromText.current[k as keyof Property]), text };
   };
 
   /** Call after filling the form with a check result: what it read from the text (also by the LLM) keeps the text as is. */
