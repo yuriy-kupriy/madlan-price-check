@@ -1,4 +1,4 @@
-import type { Confidence, Facts, Lang, Level, RoomBucket } from '@madlan/shared';
+import type { Confidence, Facts, Level, RoomBucket } from '@madlan/shared';
 import { quarterLabel } from '@madlan/shared';
 
 export interface StatRow {
@@ -54,7 +54,7 @@ export function chooseStat(
   cityCode: number,
   bucket: RoomBucket,
 ): null | StatRow {
-  const find = (type: Level, id: null | number, rooms: RoomBucket) =>
+  const find = (type: Level, id: number, rooms: RoomBucket) =>
     stats.find((s) => s.area_type === type && s.area_id === id && s.rooms === rooms && s.quarters >= MIN_QUARTERS);
   return (
     (neighborhoodId != null ? find('neighborhood', neighborhoodId, bucket) : undefined) ??
@@ -70,10 +70,3 @@ export function confidenceOf(s: StatRow): Confidence {
   if ((s.area_type === 'neighborhood' && s.rooms !== 'all') || (s.rooms !== 'all' && s.quarters >= 6)) return 'medium';
   return 'low';
 }
-
-export const fmtMoney = (n: number, lang: Lang) =>
-  new Intl.NumberFormat(lang === 'he' ? 'he-IL' : 'en-US', {
-    currency: 'ILS',
-    maximumFractionDigits: 0,
-    style: 'currency',
-  }).format(n);

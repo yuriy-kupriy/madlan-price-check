@@ -5,12 +5,35 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { parse } from 'csv-parse/sync';
 
-import { normName, titleCase } from '../common/text';
-import { parseSampleRow, pricesFrom, toMultiPolygon, yearChangeFrom } from './ingest.parsers';
+import { normName } from '../common/text';
+import { type NadlanDoc, parseSampleRow, pricesFrom, toMultiPolygon, yearChangeFrom } from './ingest.parsers';
 import { IngestRepository, IngestWriter } from './ingest.repository';
 
 // User decision: index values after this quarter are treated as unconfirmed (FRED revises the last point).
 const CONFIRMED_INDEX_UNTIL = '2026-01-01';
+const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+
+interface CbsLocality {
+  localities: { ID: { id: number | string }; name_eng?: string; name_heb: string };
+}
+interface NadlanArea extends NadlanDoc {
+  neighborhoodId: number;
+  neighborhoodName: number | string;
+  settlementID: number;
+  version: string;
+  x: number;
+  y: number;
+}
+interface OsmPlace {
+  en: null | string;
+  he?: string;
+  lat?: number;
+  lon?: number;
+}
+interface QuarterFeature {
+  geometry: unknown;
+  properties: { ROVA: number; SEMEL_YISHUV: number };
+}
 
 /** Rebuilds every derived table from data/raw snapshots. Idempotent: one transaction, truncate + insert. */
 @Injectable()
@@ -42,7 +65,10 @@ export class IngestService {
   /** District polygons + English names from the Nominatim snapshot. */
   private async districtBoundaries(w: IngestWriter) {
     if (!existsSync(join(this.raw, 'nominatim-districts.json'))) return 0;
-    const data: Record<string, { en: null | string; geojson: any }> = this.readJson('nominatim-districts.json');
+    const data =
+      this.readJson<Record<string, { en: null | string; geojson: null | { coordinates: unknown; type: string } }>>(
+        'nominatim-districts.json',
+      );
     let n = 0;
     for (const [id, d] of Object.entries(data))
       n += await w.updateDistrict(Number(id), d.en, toMultiPolygon(d.geojson));
@@ -51,16 +77,18 @@ export class IngestService {
 
   /** Fallback English names from OSM place nodes. */
   private englishNamesFromOverpass(w: IngestWriter) {
-    const osm = this.readJson('osm-neighborhoods.json').filter((o: any) => o.en && o.he && o.lat);
-    return w.fillEnglishNames(osm.map((o: any) => ({ en: o.en, heNorm: normName(o.he), lat: o.lat, lon: o.lon })));
+    const osm = this.readJson<OsmPlace[]>('osm-neighborhoods.json').filter(
+      (o): o is { en: string; he: string; lat: number; lon: number } => !!(o.en && o.he && o.lat && o.lon),
+    );
+    return w.fillEnglishNames(osm.map((o) => ({ en: o.en, heNorm: normName(o.he), lat: o.lat, lon: o.lon })));
   }
 
   /** CBS dictionary for names, nadlan for the ITM (EPSG:2039) point. */
   private async localities(w: IngestWriter) {
-    for (const it of this.readJson('cbs-localities.json')) {
+    for (const it of this.readJson<CbsLocality[]>('cbs-localities.json')) {
       const l = it.localities;
       const code = Number(l.ID.id);
-      const s = this.readJson(`nadlan/settlement-${code}.json`);
+      const s = this.readJson<NadlanArea>(`nadlan/settlement-${code}.json`);
       const name = l.name_heb.replace(/\s+-/g, '-').trim();
       await w.insertArea({
         cityId: code,
@@ -80,7 +108,7 @@ export class IngestService {
   private async neighborhoods(w: IngestWriter) {
     let n = 0;
     for (const f of readdirSync(join(this.raw, 'nadlan')).filter((f) => f.startsWith('neighborhood-'))) {
-      const d = this.readJson(`nadlan/${f}`);
+      const d = this.readJson<NadlanArea>(`nadlan/${f}`);
       const name = String(d.neighborhoodName).trim(); // a few official names are numbers ("2008")
       await w.insertArea({
         cityId: d.settlementID,
@@ -114,11 +142,11 @@ export class IngestService {
 
   /** City quarters: CBS statistical areas, named from our own list. */
   private quarters(w: IngestWriter) {
-    const names: Record<string, Record<string, { en: string; he: string }>> = this.readJson('quarter-names.json');
+    const names = this.readJson<Record<string, Record<string, { en: string; he: string }>>>('quarter-names.json');
     return w.insertQuarters(
-      this.readJson('cbs-quarters.json').features.map((f: any) => {
-        const code: number = f.properties.SEMEL_YISHUV;
-        const number: number = f.properties.ROVA;
+      this.readJson<{ features: QuarterFeature[] }>('cbs-quarters.json').features.map((f) => {
+        const code = f.properties.SEMEL_YISHUV;
+        const number = f.properties.ROVA;
         return {
           code,
           en: names[code]?.[number]?.en ?? null,
@@ -130,8 +158,8 @@ export class IngestService {
     );
   }
 
-  private readJson(p: string) {
-    return JSON.parse(readFileSync(join(this.raw, p), 'utf8').replace(/^﻿/, ''));
+  private readJson<T>(p: string): T {
+    return JSON.parse(readFileSync(join(this.raw, p), 'utf8').replace(/^\uFEFF/, '')) as T;
   }
 
   /** Madlan sample, as-is. */

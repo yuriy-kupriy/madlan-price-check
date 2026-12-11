@@ -13,6 +13,7 @@ const BREAKER_FAILURES = 3;
 const BREAKER_OPEN_MS = 60_000;
 const MEMO_MAX = 2000;
 const CACHE_DAYS = 30;
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * The only door to the model. Every call is cached, time-boxed and behind a circuit breaker.
@@ -27,7 +28,10 @@ export class LlmService {
   private failures = 0;
   private readonly log = new Logger('LLM');
   private readonly memo = new Map<string, string>();
-  private readonly models = (process.env.LLM_MODEL || DEFAULT_MODELS).split(',').map((m) => m.trim()) as Model[];
+  private readonly models = (process.env.LLM_MODEL || DEFAULT_MODELS)
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean) as Model[];
   private openUntil = 0;
 
   private readonly provider = process.env.LLM_PROVIDER || 'null';
@@ -47,12 +51,18 @@ export class LlmService {
     maxTokens: number,
     accept: (reply: string) => boolean = () => true,
   ): Promise<null | string> {
-    if (!this.enabled || Date.now() < this.openUntil) return null;
+    const apiKey = process.env.LLM_API_KEY;
+    if (this.provider === 'null' || !apiKey || Date.now() < this.openUntil) return null;
     // Spacing does not change the meaning, so it must not cost another call.
     const text = user.replace(/\s+/g, ' ').trim();
     const key = createHash('sha256').update(`${this.models}\n${kind}\n${system}\n${text}`).digest('hex');
 
-    const hit = this.memo.get(key) ?? (await this.cache.find(key).catch(() => null));
+    const hit =
+      this.memo.get(key) ??
+      (await this.cache.find(key).catch((e) => {
+        this.log.warn(`cache read failed: ${errMsg(e)}`);
+        return null;
+      }));
     // Rows written before replies were checked may hold rejected text: treat those as a miss.
     if (hit != null && accept(hit)) {
       this.usage.cacheHits++;
@@ -62,31 +72,31 @@ export class LlmService {
 
     try {
       this.usage.calls++;
-      const text = await this.call(system, user, maxTokens);
+      const reply = await this.call(apiKey, system, user, maxTokens);
       this.failures = 0;
       // shortcut: a rejected reply is asked for again next time; add a short negative cache if that burns quota.
-      if (accept(text)) {
-        this.remember(key, text);
-        this.cache.save(key, text).catch((e) => this.log.warn(`cache write failed: ${e.message}`));
+      if (accept(reply)) {
+        this.remember(key, reply);
+        this.cache.save(key, reply).catch((e) => this.log.warn(`cache write failed: ${errMsg(e)}`));
       }
-      return text;
+      return reply;
     } catch (e) {
       this.usage.failures++;
       if (++this.failures >= BREAKER_FAILURES) {
         this.openUntil = Date.now() + BREAKER_OPEN_MS;
         this.log.warn(`circuit open for ${BREAKER_OPEN_MS / 1000}s`);
       }
-      this.log.warn(`${kind} failed: ${(e as Error).message}`);
+      this.log.warn(`${kind} failed: ${errMsg(e)}`);
       return null;
     }
   }
 
   // shortcut: expiry runs only at startup; schedule it if the process starts living for months.
   async onModuleInit() {
-    await this.cache.deleteOlderThan(CACHE_DAYS).catch((e) => this.log.warn(`cache cleanup failed: ${e.message}`));
+    await this.cache.deleteOlderThan(CACHE_DAYS).catch((e) => this.log.warn(`cache cleanup failed: ${errMsg(e)}`));
   }
 
-  private async call(system: string, user: string, maxTokens: number): Promise<string> {
+  private async call(apiKey: string, system: string, user: string, maxTokens: number): Promise<string> {
     // TanStack AI exports ESM only, so require() cannot load it.
     const [{ chat }, { createOpenRouterText }] = await Promise.all([
       import('@tanstack/ai'),
@@ -97,7 +107,7 @@ export class LlmService {
     try {
       const { text } = await chat({
         abortController,
-        adapter: createOpenRouterText(this.models[0], process.env.LLM_API_KEY!),
+        adapter: createOpenRouterText(this.models[0], apiKey),
         messages: [{ content: user, role: 'user' }],
         middleware: [
           {
@@ -124,7 +134,12 @@ export class LlmService {
   }
 
   private remember(key: string, value: string) {
-    if (this.memo.size >= MEMO_MAX) this.memo.delete(this.memo.keys().next().value!); // oldest first (Map keeps insertion order)
+    if (this.memo.has(key)) {
+      this.memo.delete(key); // refresh insertion order (LRU)
+    } else if (this.memo.size >= MEMO_MAX) {
+      const oldest = this.memo.keys().next().value;
+      if (oldest !== undefined) this.memo.delete(oldest);
+    }
     this.memo.set(key, value);
   }
 }

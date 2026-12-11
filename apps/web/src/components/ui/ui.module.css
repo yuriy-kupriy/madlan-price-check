@@ -223,6 +223,12 @@
   background: #fdecec;
   border-color: var(--critical);
 }
+.mapError {
+  position: absolute;
+  z-index: var(--z-overlay);
+  top: 1rem;
+  inset-inline: 1rem;
+}
 .dataTable {
   border-collapse: collapse;
   width: 100%;

@@ -7,5 +7,3 @@ export function normName(s: string): string {
     .trim()
     .toLowerCase();
 }
-
-export const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());

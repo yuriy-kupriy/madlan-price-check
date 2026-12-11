@@ -1,5 +1,6 @@
 import type { MetaResponse } from '@madlan/shared';
 
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Fieldset } from '@base-ui/react/fieldset';
@@ -9,7 +10,7 @@ import { ComboboxField } from '@/components/ui/ComboboxField';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { SelectField } from '@/components/ui/SelectField';
 import { TextArea } from '@/components/ui/TextArea';
-import { placeName, quarterName } from '@/lib/format';
+import { collator, locale as localeFor, placeName, quarterName } from '@/lib/format';
 
 import type { PriceFormApi } from './usePriceForm';
 
@@ -40,13 +41,19 @@ export function PriceForm({
 }: Props) {
   const { i18n, t } = useTranslation();
   const lang = i18n.language;
-  const locale = lang === 'he' ? 'he-IL' : 'en-US';
-  const cityOptions = cities.map((c) => ({ label: placeName(c, lang), value: c.id }));
-  const quarters = (city?.quarters ?? []).map((q) => ({ label: quarterName(q, lang, t), value: q.id }));
-  const neighborhoods = (city?.neighborhoods ?? [])
-    .filter((n) => quarterId == null || n.quarterId === quarterId)
-    .map((n) => ({ label: placeName(n, lang), value: n.id }))
-    .sort((a, b) => a.label.localeCompare(b.label, lang));
+  const locale = localeFor(lang);
+  const cityOptions = useMemo(() => cities.map((c) => ({ label: placeName(c, lang), value: c.id })), [cities, lang]);
+  const quarters = useMemo(
+    () => (city?.quarters ?? []).map((q) => ({ label: quarterName(q, lang, t), value: q.id })),
+    [city, lang, t],
+  );
+  const neighborhoods = useMemo(() => {
+    const cmp = collator(lang);
+    return (city?.neighborhoods ?? [])
+      .filter((n) => quarterId == null || n.quarterId === quarterId)
+      .map((n) => ({ label: placeName(n, lang), value: n.id }))
+      .sort((a, b) => cmp.compare(a.label, b.label));
+  }, [city, lang, quarterId]);
 
   return (
     <form

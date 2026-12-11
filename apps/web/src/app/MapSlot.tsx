@@ -18,7 +18,7 @@ export function MapSlot() {
     <div className={s.mapSlot}>
       <ErrorBoundary
         fallback={
-          <p className={`${ui.notice} ${ui.error} ${s.mapError}`} role="alert">
+          <p className={`${ui.notice} ${ui.error} ${ui.mapError}`} role="alert">
             {t('mapError')}
           </p>
         }

@@ -2,7 +2,7 @@ import type { Facts } from '@madlan/shared';
 
 import { useTranslation } from 'react-i18next';
 
-import { money, signedPct } from '@/lib/format';
+import { ltr, money, signedPct } from '@/lib/format';
 
 import s from './Price.module.css';
 
@@ -17,7 +17,7 @@ export function SampleComparison({ f }: { f: Facts }) {
       <div>
         {t('sampleText', {
           count: f.sampleCount,
-          diff: `⁦${signedPct(diff)}⁩`,
+          diff: ltr(signedPct(diff)),
           median: money(f.sampleMedian, i18n.language),
         })}
       </div>

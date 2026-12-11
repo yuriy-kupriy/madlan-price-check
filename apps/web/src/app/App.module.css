@@ -14,12 +14,6 @@
   min-height: 320px;
   background: var(--hair);
 }
-.mapError {
-  position: absolute;
-  z-index: var(--z-overlay);
-  top: 1rem;
-  inset-inline: 1rem;
-}
 @media (max-width: 800px) {
   .main {
     grid-template-columns: 1fr;

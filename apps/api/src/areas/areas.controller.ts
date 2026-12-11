@@ -2,20 +2,22 @@ import { Controller, Get, Header } from '@nestjs/common';
 
 import { AreasService } from './areas.service';
 
+// Short max-age + ETag revalidation (304): a deploy that changes the payload shape is picked up
+// within a minute instead of clients running new code against an hour-old cached response.
+const CACHE_STATIC = 'public, max-age=60, must-revalidate';
+
 @Controller()
 export class AreasController {
   constructor(private readonly areas: AreasService) {}
 
-  // Short max-age + ETag revalidation (304): a deploy that changes the payload shape is picked up
-  // within a minute instead of clients running new code against an hour-old cached response.
   @Get('areas')
-  @Header('Cache-Control', 'public, max-age=60, must-revalidate')
+  @Header('Cache-Control', CACHE_STATIC)
   geojson() {
     return this.areas.geojson();
   }
 
   @Get('meta')
-  @Header('Cache-Control', 'public, max-age=60, must-revalidate')
+  @Header('Cache-Control', CACHE_STATIC)
   meta() {
     return this.areas.getMeta();
   }
@@ -27,7 +29,7 @@ export class AreasController {
   }
 
   @Get('quarters')
-  @Header('Cache-Control', 'public, max-age=60, must-revalidate')
+  @Header('Cache-Control', CACHE_STATIC)
   quarters() {
     return this.areas.quarters();
   }

@@ -1,6 +1,11 @@
 import type { Facts, Lang, Property } from '@madlan/shared';
 
-import { fmtMoney } from './facts';
+const MONEY_FMT: Record<Lang, Intl.NumberFormat> = {
+  en: new Intl.NumberFormat('en-US', { currency: 'ILS', maximumFractionDigits: 0, style: 'currency' }),
+  he: new Intl.NumberFormat('he-IL', { currency: 'ILS', maximumFractionDigits: 0, style: 'currency' }),
+};
+const fmtMoney = (n: number, lang: Lang) => MONEY_FMT[lang].format(n);
+const signedPct = (n: number) => `${n > 0 ? '+' : ''}${n}%`;
 
 const BUCKET = {
   en: { '3': '3-room', '4': '4-room', '5': '5+ room', all: 'all' },
@@ -14,8 +19,14 @@ const DISCLAIMER = {
   he: 'הנתונים הם ממוצעים לפי מספר חדרים בלבד ואינם מביאים בחשבון גודל, קומה או מצב הנכס.',
 };
 const CONF = {
-  en: { high: 'high', low: 'low', medium: 'medium', none: 'none' },
-  he: { high: 'גבוהה', low: 'נמוכה', medium: 'בינונית', none: 'אין' },
+  en: { high: 'high', low: 'low', medium: 'medium' },
+  he: { high: 'גבוהה', low: 'נמוכה', medium: 'בינונית' },
+};
+
+const checkTextBasics = (text: string, lang: Lang): null | string => {
+  if (!text || text.length < 40 || text.length > 1200) return 'length';
+  if (lang === 'he' && !/[\u0590-\u05ff]/.test(text)) return 'language';
+  return null;
 };
 
 /** Every number a valid explanation may contain, in the forms a writer would naturally use. */
@@ -47,7 +58,7 @@ export function templateExplanation(f: Facts, lang: Lang): string {
     ];
     if (f.askingPrice != null && f.diffPct != null) {
       const v = { above: 'מעל הטווח', below: 'מתחת לטווח', unknown: '', within: 'בתוך הטווח' }[f.verdict];
-      parts.push(`המחיר המבוקש ${m(f.askingPrice)} ${v} (${ltr(`${f.diffPct > 0 ? '+' : ''}${f.diffPct}%`)} מהממוצע).`);
+      parts.push(`המחיר המבוקש ${m(f.askingPrice)} ${v} (${ltr(signedPct(f.diffPct))} מהממוצע).`);
     }
     parts.push(`רמת ביטחון: ${CONF.he[f.confidence]}. ${DISCLAIMER.he}`);
     return parts.join(' ');
@@ -63,9 +74,7 @@ export function templateExplanation(f: Facts, lang: Lang): string {
     const v = { above: 'above the range', below: 'below the range', unknown: '', within: 'within the range' }[
       f.verdict
     ];
-    parts.push(
-      `The asking price ${m(f.askingPrice)} is ${v} (${f.diffPct > 0 ? '+' : ''}${f.diffPct}% vs. the average).`,
-    );
+    parts.push(`The asking price ${m(f.askingPrice)} is ${v} (${signedPct(f.diffPct)} vs. the average).`);
   }
   parts.push(`Confidence: ${CONF.en[f.confidence]}. ${DISCLAIMER.en}`);
   return parts.join(' ');
@@ -76,8 +85,8 @@ export function templateExplanation(f: Facts, lang: Lang): string {
  * The model may rephrase, but it may not introduce a number that the code did not compute.
  */
 export function validateExplanation(text: string, f: Facts, p: Property, lang: Lang): null | string {
-  if (!text || text.length < 40 || text.length > 1200) return 'length';
-  if (lang === 'he' && !/[֐-׿]/.test(text)) return 'language';
+  const err = checkTextBasics(text, lang);
+  if (err) return err;
   const allowed = allowedNumbers(f, p);
   for (const tok of text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []) {
     const x = Number(tok.replace(/,/g, ''));
@@ -92,7 +101,7 @@ export function validateExplanation(text: string, f: Facts, p: Property, lang: L
  * them from Facts. The cache key is the *shape* of the result (level, bucket, verdict, confidence, …), so one
  * model call serves every listing with that shape — the hit rate approaches 100% after warm-up.
  */
-export const SLOTS = [
+const SLOTS = [
   'areaName',
   'cityName',
   'rooms',
@@ -110,7 +119,8 @@ export const SLOTS = [
 type Slot = (typeof SLOTS)[number];
 
 // The sample median is city-wide, so it is not comparable with a neighborhood's range.
-const hasSample = (f: Facts) => f.areaLevel === 'locality' && f.sampleMedian != null;
+const hasSample = (f: Facts): f is Facts & { sampleMedian: number } =>
+  f.areaLevel === 'locality' && f.sampleMedian != null;
 
 /** Slots whose value exists for this shape; the model is told to use only these. */
 export function availableSlots(f: Facts): Slot[] {
@@ -124,7 +134,7 @@ export function availableSlots(f: Facts): Slot[] {
 
 export function fillTemplate(tpl: string, f: Facts, lang: Lang): string {
   const m = (n: number) => fmtMoney(n, lang);
-  const pct = (n: number) => ltr(`${n > 0 ? '+' : ''}${n}%`);
+  const pct = (n: number) => ltr(signedPct(n));
   const v: Record<Slot, string> = {
     areaName: f.areaName,
     askingPrice: f.askingPrice == null ? '' : m(f.askingPrice),
@@ -148,7 +158,7 @@ export function shapeOf(f: Facts, lang: Lang) {
     areaLevel: f.areaLevel,
     confidence: f.confidence,
     lang,
-    sample: !hasSample(f) ? null : f.sampleMedian! > f.high ? 'higher' : f.sampleMedian! < f.low ? 'lower' : 'similar',
+    sample: !hasSample(f) ? null : f.sampleMedian > f.high ? 'higher' : f.sampleMedian < f.low ? 'lower' : 'similar',
     verdict: f.verdict,
     yearTrend: f.yearChangePct == null ? null : f.yearChangePct > 1 ? 'up' : f.yearChangePct < -1 ? 'down' : 'flat',
   };
@@ -156,9 +166,9 @@ export function shapeOf(f: Facts, lang: Lang) {
 
 /** null when the template is acceptable: no digits at all, only known+available slots, mentions the baseline. */
 export function validateTemplate(tpl: string, f: Facts, lang: Lang): null | string {
-  if (!tpl || tpl.length < 40 || tpl.length > 1200) return 'length';
+  const err = checkTextBasics(tpl, lang);
+  if (err) return err;
   if (/\d/.test(tpl)) return 'contains digits';
-  if (lang === 'he' && !/[֐-׿]/.test(tpl)) return 'language';
   const ok = new Set<string>(availableSlots(f));
   for (const [, slot] of tpl.matchAll(/\{(\w+)\}/g)) if (!ok.has(slot)) return `unknown slot ${slot}`;
   if (!tpl.includes('{baseline}')) return 'missing baseline';

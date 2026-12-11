@@ -8,7 +8,7 @@ const selKey = (cityCode: null | number, neighborhoodId: null | number) => `${ci
 /** Where the map should move: a point to fly to, or a district to fit. */
 export function useMapCamera(cityCode: null | number, neighborhoodId: null | number) {
   const areas = useAreas();
-  const [fit, setFit] = useState<null | { id: number; key: number }>(null);
+  const [fit, setFit] = useState<null | { id: number }>(null);
   const [fly, setFly] = useState<FlyTarget | null>(null);
   const flown = useRef<null | string>(null); // selection a map click or check result already moved to
   const lastCity = useRef(cityCode);
@@ -33,7 +33,7 @@ export function useMapCamera(cityCode: null | number, neighborhoodId: null | num
     if (id == null) return;
     const center = centers.get(`${type}:${id}`);
     const zoom = type === 'neighborhood' ? ZOOM.neighborhood : ZOOM.city;
-    if (center) setFly({ key: Date.now(), lat: center[1], lon: center[0], zoom });
+    if (center) setFly({ lat: center[1], lon: center[0], zoom });
   }, [cityCode, neighborhoodId, areas.data, centers]);
 
   const flyTo = useCallback((target: FlyTarget, sel: Selection) => {
@@ -43,7 +43,7 @@ export function useMapCamera(cityCode: null | number, neighborhoodId: null | num
 
   const fitDistrict = useCallback((id: number, inCity?: number) => {
     if (inCity != null) flown.current = selKey(inCity, null); // the district move wins over the city move
-    setFit({ id, key: Date.now() });
+    setFit({ id });
   }, []);
 
   return { fit, fitDistrict, fly, flyTo };

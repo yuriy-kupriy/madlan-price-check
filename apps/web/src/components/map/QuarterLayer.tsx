@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GeoJSON, Pane, Tooltip, useMap } from 'react-leaflet';
 
 import { geoJSON } from 'leaflet';
+import { clamp } from 'lodash-es';
 
 import { useQuarters } from '@/hooks/queries';
 import { quarterName } from '@/lib/format';
@@ -12,7 +13,7 @@ import { ZOOM } from './types';
 import s from './Map.module.css';
 
 /** Moves to a picked district, between the city and neighborhood zoom levels. */
-export function FitQuarter({ fit }: { fit: null | { id: number; key: number } }) {
+export function FitQuarter({ fit }: { fit: null | { id: number } }) {
   const map = useMap();
   const quarters = useQuarters().data;
   useEffect(() => {
@@ -20,7 +21,7 @@ export function FitQuarter({ fit }: { fit: null | { id: number; key: number } })
     if (!f) return;
     const bounds = geoJSON(f).getBounds();
     const [min, max] = ZOOM.district;
-    map.flyTo(bounds.getCenter(), Math.min(max, Math.max(min, map.getBoundsZoom(bounds))), { duration: 0.8 });
+    map.flyTo(bounds.getCenter(), clamp(map.getBoundsZoom(bounds), min, max), { duration: 0.8 });
   }, [fit, quarters, map]);
   return null;
 }
@@ -29,7 +30,7 @@ export function FitQuarter({ fit }: { fit: null | { id: number; key: number } })
  * Outlines and labels sit above the neighborhood fills and take no clicks, except the label itself.
  * A transparent copy underneath catches clicks on ground no neighborhood covers.
  */
-export function QuarterLayer({
+export const QuarterLayer = memo(function QuarterLayer({
   onPick,
   selected,
 }: {
@@ -80,4 +81,4 @@ export function QuarterLayer({
       </Pane>
     </>
   );
-}
+});

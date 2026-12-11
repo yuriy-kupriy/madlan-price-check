@@ -40,7 +40,6 @@ export function usePriceSubmit(
       onArea(
         { cityCode, neighborhoodId },
         {
-          key: Date.now(),
           lat: r.area.lat,
           lon: r.area.lon,
           zoom: r.area.type === 'neighborhood' ? ZOOM.neighborhood : ZOOM.city,

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const LANGS = ['he', 'en'] as const;
+const LANGS = ['he', 'en'] as const;
 export const Lang = z.enum(LANGS);
 export type Lang = z.infer<typeof Lang>;
 
@@ -35,7 +35,7 @@ export const CheckRequest = z
   .refine((r) => r.text || r.property, { message: 'text or property is required' });
 export type CheckRequest = z.input<typeof CheckRequest>;
 
-export type Confidence = 'high' | 'medium' | 'low' | 'none';
+export type Confidence = 'high' | 'medium' | 'low';
 export type Level = 'neighborhood' | 'locality';
 
 /** Every number the explanation may mention lives here. Computed by code, never by the model. */

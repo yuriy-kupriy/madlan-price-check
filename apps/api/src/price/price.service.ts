@@ -1,13 +1,13 @@
-import { CheckRequest, CheckResponse, Lang, Property, roomBucket } from '@madlan/shared';
+import { CheckRequest, CheckResponse, Facts, Lang, Property, roomBucket } from '@madlan/shared';
 
 import { Injectable } from '@nestjs/common';
 
 import { z } from 'zod';
 
+import type { AreaRow } from '../areas/areas.repository';
 import { AreasService } from '../areas/areas.service';
 import { normName } from '../common/text';
 import { LlmService } from '../llm/llm.service';
-import { PriceRepository } from './price.repository';
 import {
   availableSlots,
   fillTemplate,
@@ -18,6 +18,7 @@ import {
 } from './explain';
 import { buildFacts, chooseStat } from './facts';
 import { preparse } from './preparse';
+import { PriceRepository } from './price.repository';
 import { explainSystem, explainUser, extractSystem } from './prompts';
 
 const Extracted = z.object({
@@ -30,14 +31,36 @@ const Extracted = z.object({
 
 /** null when the model's reply is not the JSON we asked for. */
 function parseExtracted(raw: string) {
+  const match = raw.match(/\{[\s\S]*\}/)?.[0];
+  if (!match) return null;
+  let json: unknown;
   try {
-    return Extracted.parse(JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? ''));
+    json = JSON.parse(match);
   } catch {
     return null;
   }
+  const res = Extracted.safeParse(json);
+  return res.success ? res.data : null;
 }
 
-const pick = <T>(...vals: (null | T | undefined)[]) => vals.find((v) => v != null) ?? null;
+const mergeProperty = (primary: Partial<Property>, fallback?: null | Partial<Property>): Property => ({
+  askingPrice: primary.askingPrice ?? fallback?.askingPrice ?? null,
+  cityCode: primary.cityCode ?? fallback?.cityCode ?? null,
+  neighborhoodId: primary.neighborhoodId ?? fallback?.neighborhoodId ?? null,
+  rooms: primary.rooms ?? fallback?.rooms ?? null,
+  sizeSqm: primary.sizeSqm ?? fallback?.sizeSqm ?? null,
+});
+
+const emptyResult = (property: Property, parse: CheckResponse['parse'], text: string): CheckResponse => ({
+  area: null,
+  explanation: { source: 'template', text },
+  facts: null,
+  parse,
+  property,
+  series: [],
+});
+
+const isPropertyKey = (k: PropertyKey): k is keyof Property => typeof k === 'string' && k in Property.shape;
 
 @Injectable()
 export class PriceService {
@@ -51,41 +74,31 @@ export class PriceService {
     const places = await this.areas.allAreas();
 
     // 1. Structured fields from the form win; then deterministic parsing; then the LLM fills only the gaps.
-    const form = req.property ?? {};
-    const regex = req.text ? preparse(req.text, places) : null;
-    let source: CheckResponse['parse']['source'] = req.text ? 'regex' : 'form';
+    const text = req.text;
+    const regex = text ? preparse(text, places) : null;
+    let source: CheckResponse['parse']['source'] = text ? 'regex' : 'form';
     let note: string | undefined;
-    let prop: Property = {
-      askingPrice: pick(form.askingPrice, regex?.askingPrice),
-      cityCode: pick(form.cityCode, regex?.cityCode),
-      neighborhoodId: pick(form.neighborhoodId, regex?.neighborhoodId),
-      rooms: pick(form.rooms, regex?.rooms),
-      sizeSqm: pick(form.sizeSqm, regex?.sizeSqm),
-    };
+    let prop = mergeProperty(req.property ?? {}, regex);
 
-    const needsLlm =
-      req.text &&
+    if (
+      text &&
       (prop.cityCode == null ||
         prop.rooms == null ||
         prop.askingPrice == null ||
-        (prop.neighborhoodId == null && req.text.length > 15));
-    if (needsLlm) {
-      const llm = await this.extract(req.text!, places);
+        (prop.neighborhoodId == null && text.length > 15))
+    ) {
+      const llm = await this.extract(text, places);
       if (llm === 'unavailable') note = 'llm_unavailable';
       else if (llm) {
         source = 'llm';
-        prop = {
-          askingPrice: pick(prop.askingPrice, llm.askingPrice),
-          cityCode: pick(prop.cityCode, llm.cityCode),
-          neighborhoodId: pick(prop.neighborhoodId, llm.neighborhoodId),
-          rooms: pick(prop.rooms, llm.rooms),
-          sizeSqm: pick(prop.sizeSqm, llm.sizeSqm),
-        };
+        prop = mergeProperty(prop, llm);
       }
     }
     // Final gate: anything out of range is dropped rather than trusted.
     const safe = Property.safeParse(prop);
-    if (!safe.success) for (const i of safe.error.issues) (prop as any)[i.path[0]] = null;
+    if (!safe.success) {
+      for (const i of safe.error.issues) if (isPropertyKey(i.path[0])) prop[i.path[0]] = null;
+    }
     // A neighborhood from another city is a parsing error, not a fact.
     const nb = places.find((p) => p.type === 'neighborhood' && p.id === prop.neighborhoodId);
     if (nb) {
@@ -96,42 +109,29 @@ export class PriceService {
     const missing = (['cityCode', 'neighborhoodId', 'rooms', 'askingPrice'] as const).filter((k) => prop[k] == null);
     const parse = { missing, note, source };
     if (prop.cityCode == null) {
-      return {
-        area: null,
-        explanation: {
-          source: 'template',
-          text:
-            req.lang === 'he'
-              ? 'לא זוהתה עיר. בחרו עיר בטופס כדי לקבל בדיקת מחיר.'
-              : 'No city recognized. Pick a city in the form to get a price check.',
-        },
-        facts: null,
+      return emptyResult(
+        prop,
         parse,
-        property: prop,
-        series: [],
-      };
+        req.lang === 'he'
+          ? 'לא זוהתה עיר. בחרו עיר בטופס כדי לקבל בדיקת מחיר.'
+          : 'No city recognized. Pick a city in the form to get a price check.',
+      );
     }
 
     // 2. Facts: pure code over precomputed stats.
     const bucket = roomBucket(prop.rooms);
     const stats = await this.repo.findStats(prop.cityCode, prop.neighborhoodId);
     const stat = chooseStat(stats, prop.neighborhoodId, prop.cityCode, bucket);
-    if (!stat) {
-      return {
-        area: null,
-        explanation: {
-          source: 'template',
-          text: req.lang === 'he' ? 'אין מספיק נתונים לאזור הזה.' : 'Not enough data for this area.',
-        },
-        facts: null,
+    const area = stat && places.find((p) => p.type === stat.area_type && p.id === stat.area_id);
+    const city = places.find((p) => p.type === 'locality' && p.id === prop.cityCode);
+    if (!stat || !area || !city) {
+      return emptyResult(
+        prop,
         parse,
-        property: prop,
-        series: [],
-      };
+        req.lang === 'he' ? 'אין מספיק נתונים לאזור הזה.' : 'Not enough data for this area.',
+      );
     }
-    const area = places.find((p) => p.type === stat.area_type && p.id === stat.area_id)!;
-    const city = places.find((p) => p.type === 'locality' && p.id === prop.cityCode)!;
-    const nameOf = (p: typeof area) => (req.lang === 'en' ? (p.nameEn ?? p.nameHe) : p.nameHe);
+    const nameOf = (p: AreaRow) => (req.lang === 'en' ? (p.nameEn ?? p.nameHe) : p.nameHe);
 
     const [sample, series] = await Promise.all([
       this.repo.findSample(prop.cityCode, bucket === stat.rooms ? bucket : 'all'),
@@ -163,11 +163,7 @@ export class PriceService {
     return preparse(text, await this.areas.allAreas());
   }
 
-  private async explain(
-    facts: NonNullable<CheckResponse['facts']>,
-    prop: Property,
-    lang: Lang,
-  ): Promise<CheckResponse['explanation']> {
+  private async explain(facts: Facts, prop: Property, lang: Lang): Promise<CheckResponse['explanation']> {
     const user = explainUser(shapeOf(facts, lang), availableSlots(facts));
     const usable = (r: string) => !validateTemplate(r.trim(), facts, lang);
     const tpl = (await this.llm.complete('explain', explainSystem, user, 350, usable))?.trim();
@@ -179,7 +175,7 @@ export class PriceService {
     return { source: 'template', text: templateExplanation(facts, lang) };
   }
 
-  private async extract(text: string, places: Awaited<ReturnType<AreasService['allAreas']>>) {
+  private async extract(text: string, places: AreaRow[]) {
     if (!this.llm.enabled) return 'unavailable' as const;
     const cities = places.filter((p) => p.type === 'locality');
     const raw = await this.llm.complete(

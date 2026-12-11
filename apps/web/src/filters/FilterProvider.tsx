@@ -29,7 +29,7 @@ function useFilterState() {
   const pickQuarter = (id: null | number, inCity?: number) => {
     if (inCity != null) fill({ cityCode: inCity, neighborhoodId: null });
     else if (neighborhood && neighborhood.quarterId !== id) form.setFieldValue('neighborhoodId', null);
-    setDistrict(id);
+    setDistrict(id, inCity);
     if (id != null) fitDistrict(id, inCity);
   };
   /** Map click or check result: fills the form and moves the map. */
