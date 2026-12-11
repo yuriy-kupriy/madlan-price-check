@@ -1,5 +1,4 @@
 export interface FlyTarget {
-  key: number;
   lat: number;
   lon: number;
   zoom: number;

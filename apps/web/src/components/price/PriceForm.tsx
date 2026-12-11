@@ -1,5 +1,7 @@
 import type { MetaResponse } from '@madlan/shared';
+import { PROPERTY_LIMITS } from '@madlan/shared/format';
 
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Fieldset } from '@base-ui/react/fieldset';
@@ -9,7 +11,7 @@ import { ComboboxField } from '@/components/ui/ComboboxField';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { SelectField } from '@/components/ui/SelectField';
 import { TextArea } from '@/components/ui/TextArea';
-import { placeName, quarterName } from '@/lib/format';
+import { collator, locale as localeFor, placeName, quarterName } from '@/lib/format';
 
 import type { PriceFormApi } from './usePriceForm';
 
@@ -40,13 +42,19 @@ export function PriceForm({
 }: Props) {
   const { i18n, t } = useTranslation();
   const lang = i18n.language;
-  const locale = lang === 'he' ? 'he-IL' : 'en-US';
-  const cityOptions = cities.map((c) => ({ label: placeName(c, lang), value: c.id }));
-  const quarters = (city?.quarters ?? []).map((q) => ({ label: quarterName(q, lang, t), value: q.id }));
-  const neighborhoods = (city?.neighborhoods ?? [])
-    .filter((n) => quarterId == null || n.quarterId === quarterId)
-    .map((n) => ({ label: placeName(n, lang), value: n.id }))
-    .sort((a, b) => a.label.localeCompare(b.label, lang));
+  const locale = localeFor(lang);
+  const cityOptions = useMemo(() => cities.map((c) => ({ label: placeName(c, lang), value: c.id })), [cities, lang]);
+  const quarters = useMemo(
+    () => (city?.quarters ?? []).map((q) => ({ label: quarterName(q, lang, t), value: q.id })),
+    [city, lang, t],
+  );
+  const neighborhoods = useMemo(() => {
+    const cmp = collator(lang);
+    return (city?.neighborhoods ?? [])
+      .filter((n) => quarterId == null || n.quarterId === quarterId)
+      .map((n) => ({ label: placeName(n, lang), value: n.id }))
+      .sort((a, b) => cmp.compare(a.label, b.label));
+  }, [city, lang, quarterId]);
 
   return (
     <form
@@ -63,7 +71,7 @@ export function PriceForm({
           <TextArea
             value={f.state.value}
             label={t('textLabel')}
-            maxLength={2000}
+            maxLength={PROPERTY_LIMITS.textMax}
             placeholder={t('textPlaceholder')}
             onChange={f.handleChange}
           />
@@ -113,8 +121,8 @@ export function PriceForm({
               value={f.state.value}
               label={t('rooms')}
               locale={locale}
-              max={15}
-              min={1}
+              max={PROPERTY_LIMITS.rooms.max}
+              min={PROPERTY_LIMITS.rooms.min}
               step={0.5}
               onChange={f.handleChange}
             />
@@ -126,8 +134,8 @@ export function PriceForm({
               value={f.state.value}
               label={t('size')}
               locale={locale}
-              max={2000}
-              min={15}
+              max={PROPERTY_LIMITS.sizeSqm.max}
+              min={PROPERTY_LIMITS.sizeSqm.min}
               onChange={f.handleChange}
             />
           )}
@@ -139,7 +147,7 @@ export function PriceForm({
                 value={f.state.value}
                 label={t('price')}
                 locale={locale}
-                min={100_000}
+                min={PROPERTY_LIMITS.askingPrice.min}
                 step={10_000}
                 onChange={f.handleChange}
               />

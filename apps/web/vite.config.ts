@@ -7,7 +7,6 @@ const api = process.env.API_PROXY ?? 'http://localhost:3000';
 
 export default defineConfig({
   build: {
-    commonjsOptions: { include: [/shared/, /node_modules/] },
     rollupOptions: {
       // Long-lived vendor chunks: app deploys don't invalidate the cached libraries.
       output: {
@@ -19,8 +18,6 @@ export default defineConfig({
       },
     },
   },
-  // @madlan/shared is a CommonJS workspace package; pre-bundle it like a normal dependency.
-  optimizeDeps: { include: ['@madlan/shared'] },
   plugins: [react()],
   preview: { proxy: { '/api': api } },
   resolve: {

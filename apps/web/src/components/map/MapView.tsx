@@ -1,6 +1,6 @@
 import type { AreaFeatureProps } from '@madlan/shared';
 
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapContainer } from 'react-leaflet';
 
@@ -9,7 +9,7 @@ import { BaseTiles } from './BaseTiles';
 import { FlyTo, ZoomWatcher } from './MapControllers';
 import { MapLegend } from './MapLegend';
 import { FitQuarter, QuarterLayer } from './QuarterLayer';
-import { type FlyTarget, type Selection, ZOOM } from './types';
+import { type FlyTarget, NEIGHBORHOOD_ZOOM, type Selection, ZOOM } from './types';
 import { useAreaLayer } from './useAreaLayer';
 
 import 'leaflet/dist/leaflet.css';
@@ -17,8 +17,8 @@ import 'leaflet/dist/leaflet.css';
 import s from './Map.module.css';
 import ui from '@/components/ui/ui.module.css';
 
-export interface MapViewProps {
-  fit: null | { id: number; key: number };
+interface MapViewProps {
+  fit: null | { id: number };
   fly: FlyTarget | null;
   onPickQuarter: (id: number, cityCode: number) => void;
   onSelect: (s: Selection, f: FlyTarget) => void;
@@ -26,30 +26,38 @@ export interface MapViewProps {
   selected: null | Selection;
 }
 
-/** Lazy-loaded (Leaflet is the heaviest dependency). */
 export default function MapView({ fit, fly, onPickQuarter, onSelect, quarterId, selected }: MapViewProps) {
   const { t } = useTranslation();
-  const [zoom, setZoom] = useState(9);
-  const { breaks, features, isError, layer } = useAreaLayer(zoom);
+  // Exact zoom stays in a ref so intra-layer zooming does not re-render ~600 map features.
+  const zoomRef = useRef(9);
+  const [layer, setLayer] = useState<AreaFeatureProps['type']>('locality');
+  const { breaks, features, isError } = useAreaLayer(layer);
 
-  const pick = (p: AreaFeatureProps, [lon, lat]: [number, number]) => {
-    onSelect(
-      { cityCode: p.cityCode, neighborhoodId: p.type === 'neighborhood' ? p.id : null },
-      {
-        key: Date.now(),
-        lat,
-        lon,
-        zoom: p.type === 'locality' ? ZOOM.city : Math.max(zoom, ZOOM.neighborhood),
-      },
-    );
-  };
+  const handleZoom = useCallback((z: number) => {
+    zoomRef.current = z;
+    setLayer(z >= NEIGHBORHOOD_ZOOM ? 'neighborhood' : 'locality');
+  }, []);
+
+  const pick = useCallback(
+    (p: AreaFeatureProps, [lon, lat]: [number, number]) => {
+      onSelect(
+        { cityCode: p.cityCode, neighborhoodId: p.type === 'neighborhood' ? p.id : null },
+        {
+          lat,
+          lon,
+          zoom: p.type === 'locality' ? ZOOM.city : Math.max(zoomRef.current, ZOOM.neighborhood),
+        },
+      );
+    },
+    [onSelect],
+  );
 
   return (
     // Leaflet's controls and popups assume LTR; the page around it can be RTL.
     <div className={s.map} data-testid="map" dir="ltr">
       <MapContainer style={{ height: '100%', width: '100%' }} center={[31.95, 34.85]} maxZoom={16} minZoom={7} zoom={9}>
         <BaseTiles />
-        <ZoomWatcher onZoom={setZoom} />
+        <ZoomWatcher onZoom={handleZoom} />
         <FlyTo target={fly} />
         <AreaLayer breaks={breaks} features={features} selected={selected} onPick={pick} />
         <FitQuarter fit={fit} />
@@ -57,7 +65,7 @@ export default function MapView({ fit, fly, onPickQuarter, onSelect, quarterId, 
       </MapContainer>
       <MapLegend breaks={breaks} />
       {isError && (
-        <p className={`${ui.notice} ${ui.error} ${s.mapError}`} role="alert">
+        <p className={`${ui.notice} ${ui.error} ${ui.mapError}`} role="alert">
           {t('error')}
         </p>
       )}

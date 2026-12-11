@@ -4,22 +4,24 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 
 const RAW = new URL('./raw/', import.meta.url);
 // CBS locality codes for every city that appears in the Madlan sample CSV.
-export const CITY_CODES = [5000, 3000, 4000, 9000, 70, 6600, 7400, 8300, 7900, 6900, 8700, 8600, 8400, 6400, 6300, 6200, 2610, 1200];
+const CITY_CODES = [5000, 3000, 4000, 9000, 70, 6600, 7400, 8300, 7900, 6900, 8700, 8600, 8400, 6400, 6300, 6200, 2610, 1200];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function get(url, asText = false) {
+async function get(url, { asText = false, init } = {}) {
   for (let attempt = 1; ; attempt++) {
     let err;
+    let res;
     try {
-      const res = await fetch(url); // CBS WAF resets connections for custom user-agents
-      if (res.ok) return asText ? res.text() : JSON.parse((await res.text()).replace(/^﻿/, ''));
+      res = await fetch(url, init); // CBS WAF resets connections for custom user-agents
+      if (res.ok) {
+        const body = await res.text();
+        return asText ? body : JSON.parse(body.replace(/^\uFEFF/, ''));
+      }
       err = new Error(`${res.status} ${url}`);
-      if (res.status === 403 || res.status === 404) throw err; // not transient
     } catch (e) {
-      if (e === err && (e.message.startsWith('403') || e.message.startsWith('404'))) throw e;
       err = e;
     }
-    if (attempt >= 4) throw err;
+    if (res?.status === 403 || res?.status === 404 || attempt >= 4) throw err; // 403/404 are not transient
     await sleep(1500 * attempt);
   }
 }
@@ -38,7 +40,7 @@ async function cbsLocalities() {
 
 async function fredIndex() {
   // BIS residential property price index for Israel (source: CBS), quarterly, 2010=100.
-  await save('fred-hpi.csv', await get('https://fred.stlouisfed.org/graph/fredgraph.csv?id=QILN628BIS', true));
+  await save('fred-hpi.csv', await get('https://fred.stlouisfed.org/graph/fredgraph.csv?id=QILN628BIS', { asText: true }));
   console.log('fred ok');
 }
 
@@ -70,9 +72,9 @@ async function nadlan() {
 async function osm() {
   // English names for neighborhoods (OSM name:en). Israel bbox, nodes + way/relation centers.
   const q = `[out:json][timeout:120];(node["place"~"neighbourhood|suburb|quarter"](29.4,34.2,33.4,35.9);way["place"~"neighbourhood|suburb|quarter"](29.4,34.2,33.4,35.9);relation["place"~"neighbourhood|suburb|quarter"](29.4,34.2,33.4,35.9););out center tags;`;
-  const res = await fetch('https://maps.mail.ru/osm/tools/overpass/api/interpreter' /* overpass-api.de bans shared IPs */, { method: 'POST', body: new URLSearchParams({ data: q }) });
-  if (!res.ok) throw new Error(`overpass ${res.status}`);
-  const d = await res.json();
+  const d = await get('https://maps.mail.ru/osm/tools/overpass/api/interpreter' /* overpass-api.de bans shared IPs */, {
+    init: { body: new URLSearchParams({ data: q }), method: 'POST' },
+  });
   const slim = d.elements.map((e) => ({ id: `${e.type}/${e.id}`, lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, he: e.tags['name:he'] ?? e.tags.name, en: e.tags['name:en'] ?? null }));
   await save('osm-neighborhoods.json', slim);
   console.log('osm', slim.length);

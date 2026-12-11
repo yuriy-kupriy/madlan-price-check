@@ -1,4 +1,5 @@
 import type { CheckRequest, Property } from '@madlan/shared';
+import { PROPERTY_KEYS } from '@madlan/shared/format';
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,8 +11,7 @@ import { useMeta, useParsedText } from '@/hooks/queries';
 import { toSentence } from './toSentence';
 import { type FormState, type PriceFormApi, toProperty } from './usePriceForm';
 
-const KEYS = ['cityCode', 'neighborhoodId', 'rooms', 'sizeSqm', 'askingPrice'] as const;
-const keyOf = (f: FormState) => KEYS.map((k) => f[k]).join('|');
+const keyOf = (f: FormState) => PROPERTY_KEYS.map((k) => f[k]).join('|');
 
 /**
  * Keeps the text box and the fields in step. Typed text fills the fields; a field changed by hand (or by a
@@ -20,21 +20,33 @@ const keyOf = (f: FormState) => KEYS.map((k) => f[k]).join('|');
 export function useTextSync(form: PriceFormApi) {
   const { i18n, t } = useTranslation();
   const meta = useMeta();
-  const v = useSelector(form.store, (st) => st.values);
+  // Subscribe only to structured fields so typing in the text box does not re-render PricePanel or PriceForm.
+  const fieldsKey = useSelector(form.store, (st) => keyOf(st.values));
   const written = useRef(''); // the sentence we put in the box
   const fromText = useRef<Partial<Property>>({}); // field values that came from the user's text
   const lastParse = useRef<Partial<Property>>({});
-  const synced = useRef(keyOf(form.state.values)); // field values the box already reflects
+  const synced = useRef(fieldsKey); // field values the box already reflects
 
   const [typed, setTyped] = useState('');
   useEffect(() => {
-    if (v.text === written.current) {
-      setTyped('');
-      return;
-    }
-    const id = setTimeout(() => setTyped(v.text.trim()), 400);
-    return () => clearTimeout(id);
-  }, [v.text]);
+    let prevText = form.state.values.text;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sub = form.store.subscribe((st) => {
+      const text = st.values.text;
+      if (text === prevText) return;
+      prevText = text;
+      clearTimeout(timer);
+      if (text === written.current) {
+        setTyped('');
+        return;
+      }
+      timer = setTimeout(() => setTyped(text.trim()), 400);
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.unsubscribe();
+    };
+  }, [form]);
   const parsed = useParsedText(typed).data;
 
   // Text → fields. Only what changed since the last parse, so a manual correction survives further typing.
@@ -44,7 +56,7 @@ export function useTextSync(form: PriceFormApi) {
     const prev = lastParse.current;
     lastParse.current = parsed;
     const cityBefore = form.state.values.cityCode;
-    for (const k of KEYS) {
+    for (const k of PROPERTY_KEYS) {
       const next = parsed[k] ?? null;
       if (next === (prev[k] ?? null)) continue;
       if (next != null) {
@@ -64,15 +76,14 @@ export function useTextSync(form: PriceFormApi) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-render sentence only when structured fields, locale, or meta change
   useEffect(() => {
     const f = form.state.values;
-    const key = keyOf(f);
     // Fields unchanged (language switch, data load): only refresh our own sentence.
-    if (key === synced.current && f.text !== written.current) return;
-    synced.current = key;
+    if (fieldsKey === synced.current && f.text !== written.current) return;
+    synced.current = fieldsKey;
     written.current = toSentence(f, meta.data?.cities ?? [], t, i18n.language);
     lastParse.current = {};
     fromText.current = {};
     form.setFieldValue('text', written.current);
-  }, [v.cityCode, v.neighborhoodId, v.rooms, v.sizeSqm, v.askingPrice, i18n.language, meta.data]);
+  }, [fieldsKey, i18n.language, meta.data]);
 
   /**
    * Our own sentence is not sent, so a fields-only search stays off the LLM. With typed text, values
@@ -82,7 +93,7 @@ export function useTextSync(form: PriceFormApi) {
     const property = toProperty(values);
     const text = values.text.trim();
     if (!text || values.text === written.current) return { property };
-    for (const k of KEYS) if (property[k] === fromText.current[k]) delete property[k];
+    for (const k of PROPERTY_KEYS) if (property[k] === fromText.current[k]) delete property[k];
     return { property, text };
   };
 
@@ -90,7 +101,7 @@ export function useTextSync(form: PriceFormApi) {
   const adopt = (sent: CheckRequest, read: Partial<Property>) => {
     synced.current = keyOf(form.state.values);
     if (!sent.text) return;
-    for (const k of KEYS) {
+    for (const k of PROPERTY_KEYS) {
       const val = read[k];
       if (sent.property?.[k] == null && val != null) fromText.current[k] = val;
     }

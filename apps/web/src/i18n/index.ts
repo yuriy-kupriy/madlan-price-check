@@ -5,7 +5,6 @@ import i18n from 'i18next';
 import en from './locales/en.json';
 import he from './locales/he.json';
 
-export type AppLang = 'en' | 'he';
 // A browser that blocks storage throws on access; the page must still render, just without remembering.
 let saved: null | string = null;
 try {

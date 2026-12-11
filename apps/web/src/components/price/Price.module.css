@@ -73,8 +73,7 @@
 .conf-medium {
   border-color: var(--warning);
 }
-.conf-low,
-.conf-none {
+.conf-low {
   border-color: var(--critical);
 }
 .scope {

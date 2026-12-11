@@ -23,7 +23,7 @@ export function SelectField({ disabled, label, onChange, options, placeholder, v
   const items = [{ label: placeholder, value: null }, ...options];
   return (
     <Field.Root className={s.field}>
-      <Select.Root value={value} disabled={disabled} items={items} onValueChange={(v) => onChange(v as null | number)}>
+      <Select.Root<null | number> value={value} disabled={disabled} items={items} onValueChange={(v) => onChange(v)}>
         <Field.Label className={s.label} nativeLabel={false} render={<div />}>
           {label}
         </Field.Label>

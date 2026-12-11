@@ -33,12 +33,12 @@ export function ComboboxField({
   const selected = options.find((o) => o.value === value) ?? null;
   return (
     <Field.Root className={s.field}>
-      <Combobox.Root
+      <Combobox.Root<SelectOption>
         value={selected}
         disabled={disabled}
-        isItemEqualToValue={(a: SelectOption, b: SelectOption) => a.value === b.value}
+        isItemEqualToValue={(a, b) => a.value === b.value}
         items={options}
-        onValueChange={(o) => onChange((o as null | SelectOption)?.value ?? null)}
+        onValueChange={(o) => onChange(o?.value ?? null)}
       >
         <Field.Label className={s.label}>{label}</Field.Label>
         <Combobox.InputGroup className={s.inputGroup}>

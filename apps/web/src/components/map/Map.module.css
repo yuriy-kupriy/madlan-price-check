@@ -32,14 +32,8 @@
 .tip {
   font-size: 0.82rem;
 }
-.mapError {
-  position: absolute;
-  z-index: var(--z-overlay);
-  top: 1rem;
-  inset-inline: 1rem;
-}
 
-.quarterLabel {
+:global(.leaflet-tooltip).quarterLabel {
   background: rgb(255 255 255 / 0.85);
   border: 0;
   box-shadow: none;
@@ -52,7 +46,7 @@
 .quarterLabel:hover {
   text-decoration: underline;
 }
-.quarterSelected {
-  background: #c2410c;
+:global(.leaflet-tooltip).quarterSelected {
+  background: var(--quarter-selected);
   color: #fff;
 }

@@ -1,19 +1,14 @@
+import type { Level, Property } from '@madlan/shared';
+
 import { normName } from '../common/text';
 
-export interface Parsed {
-  askingPrice: null | number;
-  cityCode: null | number;
-  neighborhoodId: null | number;
-  rooms: null | number;
-  sizeSqm: null | number;
-}
 export interface Place {
   cityCode: number;
   id: number;
   nameEn: null | string;
   nameHe: string;
   nameNorm: string;
-  type: 'locality' | 'neighborhood';
+  type: Level;
 }
 
 // Everyday spellings that differ from the official CBS names. User input only; the sample CSV is never rewritten.
@@ -42,23 +37,59 @@ const CITY_ALIASES: Record<string, number> = {
 };
 
 const PHONE = /(?<![\d,.])(?:\+?972[-\s]?|0)\d{1,2}[-\s]?\d{3}[-\s]?\d{4}(?!\d)/g;
+const HE_PREFIX = new Set(['ב', 'ה', 'ו', 'ל', 'מ', 'ש']);
 const num = (s: string) => Number(s.replace(/,/g, ''));
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+interface TokenEntry<T> {
+  item: T;
+  rest: string[];
+}
+type TokenIndex<T> = Map<string, TokenEntry<T>[]>;
+
+function addPhrase<T>(index: TokenIndex<T>, needle: string, item: T) {
+  if (needle.length < 2) return;
+  const [first, ...rest] = needle.split(' ');
+  const list = index.get(first);
+  if (list) list.push({ item, rest });
+  else index.set(first, [{ item, rest }]);
+}
+
 /**
  * Token-bounded containment, so 'רמת' does not match inside 'רמתיים'. Allows up to two attached
  * Hebrew prefix letters (ו/ה/ב/ל/מ/ש): "ברמת אביב" contains "רמת אביב".
  */
-const containsToken = (hay: string, needle: string) =>
-  needle.length >= 2 && new RegExp(`(^|\\s)[והבלמש]{0,2}${escapeRe(needle)}(?=\\s|$)`).test(hay);
+function findMatches<T>(tokens: string[], index: TokenIndex<T>): Set<T> {
+  const hits = new Set<T>();
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const candidates = [t];
+    if (HE_PREFIX.has(t[0])) {
+      candidates.push(t.slice(1));
+      if (HE_PREFIX.has(t[1])) candidates.push(t.slice(2));
+    }
+    for (const c of candidates) {
+      const entries = index.get(c);
+      if (!entries) continue;
+      for (const { item, rest } of entries) {
+        if (rest.every((w, j) => tokens[i + 1 + j] === w)) hits.add(item);
+      }
+    }
+  }
+  return hits;
+}
 
+const ALIAS_INDEX: TokenIndex<number> = new Map();
+for (const [alias, code] of Object.entries(CITY_ALIASES)) addPhrase(ALIAS_INDEX, normName(alias), code);
+
+const placeIndexes = new WeakMap<Place[], { cities: TokenIndex<number>; neighborhoods: TokenIndex<Place> }>();
 /**
  * Deterministic extraction from Hebrew or English listing text. Cheap and exact; whatever it cannot
  * find is left null for the LLM step. Never guesses: ambiguous matches are dropped.
  */
-export function preparse(text: string, places: Place[]): Parsed {
+export function preparse(text: string, places: Place[]): Property {
   // Phone numbers are removed first: their digits otherwise read as a price.
   const t = text.replace(/[״]/g, '"').replace(/[׳]/g, "'").replace(PHONE, ' ');
-  const out: Parsed = { askingPrice: null, cityCode: null, neighborhoodId: null, rooms: null, sizeSqm: null };
+  const out: Property = { askingPrice: null, cityCode: null, neighborhoodId: null, rooms: null, sizeSqm: null };
 
   const rooms = t.match(/(\d{1,2}(?:\.5)?)\s*(?:חדרים|חד'|חדר|rooms?\b)/i);
   if (rooms) out.rooms = Number(rooms[1]);
@@ -84,25 +115,17 @@ export function preparse(text: string, places: Place[]): Parsed {
   else if (shekels) out.askingPrice = num(shekels[1]);
 
   const norm = normName(t.replace(/[^\p{L}\p{N}\s"'-]/gu, ' ')); // punctuation → spaces, keep gershayim for normName
-  const cities = places.filter((p) => p.type === 'locality');
-  const cityHits = new Set<number>();
-  for (const c of cities) {
-    if (containsToken(norm, c.nameNorm) || (c.nameEn && containsToken(norm, normName(c.nameEn)))) cityHits.add(c.id);
-  }
-  for (const [alias, code] of Object.entries(CITY_ALIASES))
-    if (containsToken(norm, normName(alias))) cityHits.add(code);
+  if (!norm) return out;
+  const tokens = norm.split(' ');
+  const { cities, neighborhoods } = indexFor(places);
+  const cityHits = new Set([...findMatches(tokens, cities), ...findMatches(tokens, ALIAS_INDEX)]);
   if (cityHits.size === 1) out.cityCode = [...cityHits][0];
 
   // With no city in the text, a neighborhood found in exactly one city names the city too.
   if (cityHits.size <= 1) {
-    const hits = places
-      .filter(
-        (p) =>
-          p.type === 'neighborhood' &&
-          p.nameNorm.length >= (out.cityCode ? 3 : 4) &&
-          (!out.cityCode || p.cityCode === out.cityCode),
-      )
-      .filter((p) => containsToken(norm, p.nameNorm) || (p.nameEn && containsToken(norm, normName(p.nameEn))))
+    const minLen = out.cityCode ? 3 : 4;
+    const hits = [...findMatches(tokens, neighborhoods)]
+      .filter((p) => p.nameNorm.length >= minLen && (!out.cityCode || p.cityCode === out.cityCode))
       .sort((a, b) => b.nameNorm.length - a.nameNorm.length);
     // Longest match wins ("רמת אביב ג" over "רמת אביב"); a tie between different names or cities is ambiguous.
     if (hits.length && (hits.length === 1 || hits[0].nameNorm.length > hits[1].nameNorm.length)) {
@@ -111,4 +134,24 @@ export function preparse(text: string, places: Place[]): Parsed {
     }
   }
   return out;
+}
+
+function indexFor(places: Place[]) {
+  let cached = placeIndexes.get(places);
+  if (!cached) {
+    const cities: TokenIndex<number> = new Map();
+    const neighborhoods: TokenIndex<Place> = new Map();
+    for (const p of places) {
+      if (p.type === 'locality') {
+        addPhrase(cities, p.nameNorm, p.id);
+        if (p.nameEn) addPhrase(cities, normName(p.nameEn), p.id);
+      } else {
+        addPhrase(neighborhoods, p.nameNorm, p);
+        if (p.nameEn) addPhrase(neighborhoods, normName(p.nameEn), p);
+      }
+    }
+    cached = { cities, neighborhoods };
+    placeIndexes.set(places, cached);
+  }
+  return cached;
 }

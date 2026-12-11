@@ -44,8 +44,7 @@
     "label": "Confidence",
     "high": "High",
     "medium": "Medium",
-    "low": "Low",
-    "none": "None"
+    "low": "Low"
   },
   "range": "Price range",
   "avg": "Average",
@@ -75,7 +74,6 @@
   "yearChange": "Yearly change (nadlan.gov.il)",
   "legend": "Average price (all homes)",
   "noData": "No data",
-  "deals": "{{n}} quarters",
   "sources": "Sources: nadlan.gov.il (deal averages), CBS (localities; home price index via FRED), OpenStreetMap / Nominatim (district boundaries, English names).",
   "quality": {
     "intro": "The main dataset is nadlan.gov.il's official deal averages. The Madlan sample file is loaded as-is, without cleaning, and shown for comparison only.",

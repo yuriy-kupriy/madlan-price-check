@@ -82,12 +82,27 @@ export class IngestWriter {
     return new Map(rows.map((r) => [r.name_he, r.id]));
   }
 
-  /** `x`/`y` are ITM (EPSG:2039). */
-  async insertArea(a: NewArea) {
+  /** `x`/`y` are ITM (EPSG:2039). Batched into one round-trip per call. */
+  async insertAreas(areas: NewArea[]) {
+    if (!areas.length) return;
     await this.c.query(
       `INSERT INTO areas (id, city_id, name_he, name_en, name_norm, geom, year_change_pct, source_version)
-       VALUES ($1,$2,$3,$4,$5, ST_Transform(ST_SetSRID(ST_MakePoint($6,$7), 2039), 4326), $8,$9)`,
-      [a.id, a.cityId, a.nameHe, a.nameEn, a.nameNorm, a.x, a.y, a.yearChangePct, a.sourceVersion],
+       SELECT id, city_id, name_he, name_en, name_norm,
+              ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 2039), 4326),
+              year_change_pct, source_version
+       FROM unnest($1::int[], $2::int[], $3::text[], $4::text[], $5::text[], $6::float8[], $7::float8[], $8::float8[], $9::text[])
+         AS t(id, city_id, name_he, name_en, name_norm, x, y, year_change_pct, source_version)`,
+      [
+        areas.map((a) => a.id),
+        areas.map((a) => a.cityId),
+        areas.map((a) => a.nameHe),
+        areas.map((a) => a.nameEn),
+        areas.map((a) => a.nameNorm),
+        areas.map((a) => a.x),
+        areas.map((a) => a.y),
+        areas.map((a) => a.yearChangePct),
+        areas.map((a) => a.sourceVersion),
+      ],
     );
   }
 
@@ -150,17 +165,23 @@ export class IngestWriter {
 
   /**
    * A polygon is kept only if it contains (or lies within 500 m of) nadlan's official point,
-   * so a same-name place elsewhere is ignored.
+   * so a same-name place elsewhere is ignored. Batched into one round-trip.
    */
-  async updateDistrict(id: number, nameEn: null | string, polygon: ReturnType<typeof toMultiPolygon>) {
+  async updateDistricts(rows: { id: number; nameEn: null | string; polygon: ReturnType<typeof toMultiPolygon> }[]) {
+    if (!rows.length) return 0;
     const { rowCount } = await this.c.query(
       `UPDATE areas SET
-         name_en = coalesce($2, name_en),
-         boundary = CASE WHEN $3::text IS NULL THEN NULL ELSE (
-           SELECT g FROM (SELECT ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON($3), 4326)) g) x
+         name_en = coalesce(t.name_en, areas.name_en),
+         boundary = CASE WHEN t.g IS NULL THEN NULL ELSE (
+           SELECT g FROM (SELECT ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON(t.g), 4326)) g) x
            WHERE ST_DWithin(g::geography, areas.geom::geography, 500) AND GeometryType(g) = 'MULTIPOLYGON') END
-       WHERE id = $1 AND type = 'neighborhood'`,
-      [id, nameEn, polygon ? JSON.stringify(polygon) : null],
+       FROM unnest($1::int[], $2::text[], $3::text[]) AS t(id, name_en, g)
+       WHERE areas.id = t.id AND areas.type = 'neighborhood'`,
+      [
+        rows.map((r) => r.id),
+        rows.map((r) => r.nameEn),
+        rows.map((r) => (r.polygon ? JSON.stringify(r.polygon) : null)),
+      ],
     );
     return rowCount ?? 0;
   }
