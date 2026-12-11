@@ -28,40 +28,51 @@ export function useTextSync(form: PriceFormApi) {
 
   const [typed, setTyped] = useState('');
   useEffect(() => {
-    const id = setTimeout(() => setTyped(v.text === written.current ? '' : v.text.trim()), 400);
+    if (v.text === written.current) {
+      setTyped('');
+      return;
+    }
+    const id = setTimeout(() => setTyped(v.text.trim()), 400);
     return () => clearTimeout(id);
   }, [v.text]);
   const parsed = useParsedText(typed).data;
 
   // Text → fields. Only what changed since the last parse, so a manual correction survives further typing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only apply changes when a new parse arrives
   useEffect(() => {
     if (!parsed || typed !== form.state.values.text.trim()) return; // a late reply for older text
     const prev = lastParse.current;
     lastParse.current = parsed;
+    const cityBefore = form.state.values.cityCode;
     for (const k of KEYS) {
       const next = parsed[k] ?? null;
       if (next === (prev[k] ?? null)) continue;
-      if (next != null) form.setFieldValue(k, (fromText.current[k] = next));
-      else if (form.state.values[k] === fromText.current[k]) form.setFieldValue(k, null);
+      if (next != null) {
+        fromText.current[k] = next;
+        form.setFieldValue(k, next);
+      } else if (form.state.values[k] === fromText.current[k]) {
+        form.setFieldValue(k, null);
+      }
     }
-    const { cityCode, neighborhoodId } = form.state.values;
-    const city = meta.data?.cities.find((c) => c.id === cityCode);
-    if (neighborhoodId != null && city && !city.neighborhoods.some((n) => n.id === neighborhoodId))
+    // The server only returns a neighborhood of the city it found, so a new city without one leaves the old one stale.
+    if (form.state.values.cityCode !== cityBefore && parsed.neighborhoodId == null)
       form.setFieldValue('neighborhoodId', null);
     synced.current = keyOf(form.state.values);
-  }, [parsed]); // biome-ignore lint/correctness/useExhaustiveDependencies: intentional narrow deps
+  }, [parsed]);
 
   // Fields → text.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-render sentence only when structured fields, locale, or meta change
   useEffect(() => {
     const f = form.state.values;
+    const key = keyOf(f);
     // Fields unchanged (language switch, data load): only refresh our own sentence.
-    if (keyOf(f) === synced.current && f.text !== written.current) return;
-    synced.current = keyOf(f);
+    if (key === synced.current && f.text !== written.current) return;
+    synced.current = key;
     written.current = toSentence(f, meta.data?.cities ?? [], t, i18n.language);
     lastParse.current = {};
     fromText.current = {};
     form.setFieldValue('text', written.current);
-  }, [v.cityCode, v.neighborhoodId, v.rooms, v.sizeSqm, v.askingPrice, i18n.language, meta.data]); // biome-ignore lint/correctness/useExhaustiveDependencies: intentional narrow deps
+  }, [v.cityCode, v.neighborhoodId, v.rooms, v.sizeSqm, v.askingPrice, i18n.language, meta.data]);
 
   /**
    * Our own sentence is not sent, so a fields-only search stays off the LLM. With typed text, values
@@ -76,11 +87,13 @@ export function useTextSync(form: PriceFormApi) {
   };
 
   /** Call after filling the form with a check result: what it read from the text (also by the LLM) keeps the text as is. */
-  const adopt = (sent: CheckRequest, read: Property) => {
+  const adopt = (sent: CheckRequest, read: Partial<Property>) => {
     synced.current = keyOf(form.state.values);
-    if (sent.text)
-      for (const k of KEYS)
-        if (sent.property?.[k] == null && read[k] != null) Object.assign(fromText.current, { [k]: read[k] });
+    if (!sent.text) return;
+    for (const k of KEYS) {
+      const val = read[k];
+      if (sent.property?.[k] == null && val != null) fromText.current[k] = val;
+    }
   };
 
   return { adopt, request };

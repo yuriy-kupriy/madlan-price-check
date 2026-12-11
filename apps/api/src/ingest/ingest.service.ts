@@ -6,7 +6,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 
 import { normName, titleCase } from '../common/text';
-import { parseSampleRow, pricesFrom, toMultiPolygon } from './ingest.parsers';
+import { parseSampleRow, pricesFrom, toMultiPolygon, yearChangeFrom } from './ingest.parsers';
 import { IngestRepository, IngestWriter } from './ingest.repository';
 
 // User decision: index values after this quarter are treated as unconfirmed (FRED revises the last point).
@@ -61,17 +61,17 @@ export class IngestService {
       const l = it.localities;
       const code = Number(l.ID.id);
       const s = this.readJson(`nadlan/settlement-${code}.json`);
-      const name = l.name_heb.replace(/\s+-/, '-').trim();
+      const name = l.name_heb.replace(/\s+-/g, '-').trim();
       await w.insertArea({
         cityId: code,
         id: code,
-        nameEn: l.name_eng ? titleCase(l.name_eng.replace(/\s+-\s+/, '-')) : null,
+        nameEn: l.name_eng ? titleCase(l.name_eng.replace(/\s+-\s+/g, '-')) : null,
         nameHe: name,
         nameNorm: normName(name),
         sourceVersion: s.version,
         x: s.x,
         y: s.y,
-        yearChangePct: Number(s.trends?.indexes?.priceIncreases) || null,
+        yearChangePct: yearChangeFrom(s),
       });
       await w.insertPrices(pricesFrom(s, 'locality', code));
     }
@@ -91,7 +91,7 @@ export class IngestService {
         sourceVersion: d.version,
         x: d.x,
         y: d.y,
-        yearChangePct: Number(d.trends?.indexes?.priceIncreases) || null,
+        yearChangePct: yearChangeFrom(d),
       });
       await w.insertPrices(pricesFrom(d, 'neighborhood', d.neighborhoodId));
       n++;

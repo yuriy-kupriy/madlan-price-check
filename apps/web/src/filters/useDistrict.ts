@@ -13,8 +13,8 @@ export function useDistrict(city: City | undefined, cityCode: null | number, nei
     if (neighborhoodQuarter != null) setPicked(neighborhoodQuarter); // stays after the neighborhood is cleared
   }, [neighborhoodQuarter]);
   useEffect(() => {
-    if (picked != null && Math.floor(picked / 100) !== cityCode) setPicked(null); // id = cityCode * 100 + number
-  }, [cityCode]); // biome-ignore lint/correctness/useExhaustiveDependencies: intentional narrow deps
+    setPicked((p) => (p != null && Math.floor(p / 100) !== cityCode ? null : p)); // id = cityCode * 100 + number
+  }, [cityCode]);
 
   return [quarterId, setPicked] as const;
 }

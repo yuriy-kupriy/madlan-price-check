@@ -11,5 +11,9 @@ export function quantileBreaks(values: number[]): number[] {
   return [0.2, 0.4, 0.6, 0.8].map((q) => s[Math.floor(q * (s.length - 1))]);
 }
 
-export const colorFor = (v: null | number, breaks: number[]) =>
-  v == null ? NO_DATA : RAMP[breaks.filter((b) => v > b).length];
+export const colorFor = (v: null | number, breaks: number[]) => {
+  if (v == null) return NO_DATA;
+  let i = 0;
+  while (i < breaks.length && v > breaks[i]) i++;
+  return RAMP[i];
+};

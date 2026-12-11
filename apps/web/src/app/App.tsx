@@ -13,23 +13,17 @@ import { MapSlot } from './MapSlot';
 import s from './App.module.css';
 import ui from '@/components/ui/ui.module.css';
 
-// Code-split: the dialog loads in its own chunk.
 const AboutDialog = lazy(() => import('@/components/about/AboutDialog'));
 
 export function App() {
   const { i18n, t } = useTranslation();
-  const [about, setAbout] = useState(false);
-  const [aboutLoaded, setAboutLoaded] = useState(false); // stay mounted after first open so the close animation runs
+  // Stay mounted after first open so the close animation runs.
+  const [about, setAbout] = useState<'closed' | 'open' | 'unmounted'>('unmounted');
   return (
     <DirectionProvider direction={i18n.dir()}>
       <div className={s.app}>
-        <Header
-          onAbout={() => {
-            setAboutLoaded(true);
-            setAbout(true);
-          }}
-        />
-        {aboutLoaded && (
+        <Header onAbout={() => setAbout('open')} />
+        {about !== 'unmounted' && (
           // The dialog itself renders in a portal; only the failure notice shows here, under the header.
           <ErrorBoundary
             fallback={
@@ -39,7 +33,7 @@ export function App() {
             }
           >
             <Suspense fallback={null}>
-              <AboutDialog open={about} onOpenChange={setAbout} />
+              <AboutDialog open={about === 'open'} onOpenChange={(open) => setAbout(open ? 'open' : 'closed')} />
             </Suspense>
           </ErrorBoundary>
         )}

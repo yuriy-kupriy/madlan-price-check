@@ -1,5 +1,7 @@
 import type { Property } from '@madlan/shared';
 
+import { useCallback } from 'react';
+
 import { useForm } from '@tanstack/react-form';
 import { isNil, omitBy } from 'lodash-es';
 
@@ -21,7 +23,14 @@ export type PriceFormApi = ReturnType<typeof usePriceForm>['form'];
 export function usePriceForm() {
   const form = useForm({ defaultValues: EMPTY_FORM });
   /** Programmatic prefill (API result, map click); leaves the free text alone. */
-  const fill = (p: Partial<Property>) =>
-    (Object.keys(p) as (keyof Property)[]).forEach((k) => form.setFieldValue(k, p[k]!));
+  const fill = useCallback(
+    (p: Partial<Property>) => {
+      for (const k of Object.keys(p) as (keyof Property)[]) {
+        const val = p[k];
+        if (val !== undefined && form.state.values[k] !== val) form.setFieldValue(k, val);
+      }
+    },
+    [form],
+  );
   return { fill, form };
 }

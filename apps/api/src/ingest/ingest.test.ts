@@ -5,7 +5,7 @@ import { parse } from 'csv-parse/sync';
 import { describe, expect, it } from 'vitest';
 
 import { normName } from '../common/text';
-import { parseSampleRow, pricesFrom, quarterStart, toMultiPolygon } from './ingest.parsers';
+import { parseSampleRow, pricesFrom, quarterStart, toMultiPolygon, yearChangeFrom } from './ingest.parsers';
 
 describe('ingest parsers', () => {
   it('maps nadlan quarter-end months to quarter start dates', () => {
@@ -31,6 +31,17 @@ describe('ingest parsers', () => {
     expect(pricesFrom(doc, 'neighborhood', 1)).toEqual([
       { id: 1, price: 3_000_000, quarter: '2025-07-01', rooms: '4' },
     ]);
+  });
+
+  it('reads the yearly change, keeping a real 0% and treating absent values as unknown', () => {
+    const doc = (priceIncreases: unknown) => ({ trends: { indexes: { priceIncreases } } });
+    expect(yearChangeFrom(doc(0))).toBe(0);
+    expect(yearChangeFrom(doc(2.5))).toBe(2.5);
+    expect(yearChangeFrom(doc('-7.59'))).toBe(-7.59);
+    expect(yearChangeFrom(doc(null))).toBeNull();
+    expect(yearChangeFrom(doc(''))).toBeNull();
+    expect(yearChangeFrom(doc('n/a'))).toBeNull();
+    expect(yearChangeFrom({})).toBeNull();
   });
 
   it('types sample rows only when raw values are unambiguous', () => {

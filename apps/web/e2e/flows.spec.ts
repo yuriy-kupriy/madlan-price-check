@@ -89,19 +89,61 @@ test('the unverified sample is shown beside the result', async ({ page }) => {
   await expect(result(page)).toContainText('not used in the calculation');
 });
 
-test('Check is busy while the answer is on its way', async ({ page }) => {
+/** Holds requests to `url` until release(); with firstOnly, later ones pass straight through. */
+async function hold(page: Page, url: string, firstOnly = false) {
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));
-  await page.route('**/api/check', async (route) => {
-    await held;
+  let first = true;
+  await page.route(url, async (route) => {
+    if (first || !firstOnly) await held;
+    first = false;
     await route.continue();
   });
+  return release;
+}
+
+test('Check is busy while the answer is on its way', async ({ page }) => {
+  const release = await hold(page, '**/api/check');
   await english(page);
   await checkText(page, '4 rooms in Haifa');
   await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
   release();
   await expect(result(page)).toBeVisible();
   await expect(page.getByRole('button', { exact: true, name: 'Check' })).toBeEnabled();
+});
+
+test('switching language while a check is running answers in the new language', async ({ page }) => {
+  const release = await hold(page, '**/api/check', true);
+  await english(page);
+  await checkText(page, '4 rooms in Haifa, 2.5M');
+  await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+  await page.getByRole('button', { name: 'עברית' }).click();
+  release();
+  await expect(result(page).locator('blockquote')).toContainText('חדרים');
+});
+
+test('a field edited while a check is running keeps the edit', async ({ page }) => {
+  const release = await hold(page, '**/api/check', true);
+  await english(page);
+  await checkText(page, '4 rooms in Haifa');
+  await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+  await page.getByLabel('Rooms').fill('5');
+  release();
+  await expect(result(page)).toBeVisible();
+  await expect(page.getByLabel('Rooms')).toHaveValue('5');
+  // The box is written from the form state, so it shows whether the answer overwrote the edit.
+  await expect(textBox(page)).toHaveValue(/^5 rooms, Haifa/);
+});
+
+test('a city picked while a check is running is not moved back by the answer', async ({ page }) => {
+  const release = await hold(page, '**/api/check', true);
+  await english(page);
+  await checkText(page, '4 rooms in Haifa');
+  await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+  await pickCity(page, 'Ramat Gan');
+  release();
+  await expect(result(page)).toBeVisible();
+  await expect(field(page, 'City')).toContainText('Ramat Gan');
 });
 
 test('removing a detail from the text empties its field', async ({ page }) => {
@@ -192,16 +234,38 @@ test('live parsing and city list failing still allow a text check', async ({ pag
 });
 
 test('a city picked before the map data arrives still moves the map', async ({ page }) => {
-  let release = () => {};
-  const held = new Promise<void>((r) => (release = r));
-  await page.route('**/api/areas', async (route) => {
-    await held;
-    await route.continue();
-  });
+  const release = await hold(page, '**/api/areas');
   await english(page);
   await pickCity(page, 'Haifa');
   release();
   await expect(map(page).locator('.leaflet-tooltip', { hasText: /^Hadar$/ })).toBeVisible();
+});
+
+test('typing another city drops a neighborhood from the old one, even without the city list', async ({ page }) => {
+  await page.route('**/api/meta', (route) => route.abort());
+  const sent: { cityCode?: number; neighborhoodId?: number }[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/check')) sent.push(r.postDataJSON().property ?? {});
+  });
+  await english(page);
+  const shapes = map(page).locator('.leaflet-overlay-pane path.leaflet-interactive');
+  await expect(shapes.first()).toBeVisible();
+  const cities = await shapes.count();
+  await shapes.first().click({ force: true });
+  await expect.poll(() => shapes.count()).toBeGreaterThan(cities); // the city's neighborhoods are drawn
+  await shapes.last().dispatchEvent('click');
+  await check(page); // fields only: shows which city and neighborhood the map picked
+  await expect(result(page)).toBeVisible();
+  const picked = sent[0];
+  expect(picked.neighborhoodId).toBeTruthy();
+
+  const other = picked.cityCode === 4000 ? 'Tel Aviv' : 'Haifa';
+  const parsed = page.waitForResponse('**/api/check/parse');
+  await textBox(page).fill(`3 rooms in ${other}`);
+  await parsed;
+  await check(page);
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1].neighborhoodId).toBeUndefined();
 });
 
 test('reset empties the fields, the text and the answer', async ({ page }) => {
