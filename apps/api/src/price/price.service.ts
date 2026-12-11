@@ -1,4 +1,4 @@
-import { CheckRequest, CheckResponse, Facts, Lang, Property, roomBucket } from '@madlan/shared';
+import { CheckRequest, CheckResponse, Facts, Lang, placeName, Property, roomBucket } from '@madlan/shared';
 
 import { Injectable } from '@nestjs/common';
 
@@ -131,18 +131,21 @@ export class PriceService {
         req.lang === 'he' ? 'אין מספיק נתונים לאזור הזה.' : 'Not enough data for this area.',
       );
     }
-    const nameOf = (p: AreaRow) => (req.lang === 'en' ? (p.nameEn ?? p.nameHe) : p.nameHe);
-
     const [sample, series] = await Promise.all([
       this.repo.findSample(prop.cityCode, bucket === stat.rooms ? bucket : 'all'),
       this.repo.findPriceSeries(stat.area_id, stat.rooms),
     ]);
-    const facts = buildFacts(stat, { area: nameOf(area), city: nameOf(city) }, prop.askingPrice, {
-      sampleCount: sample.count,
-      // A median of one or two unverified rows is noise, not a comparison.
-      sampleMedian: sample.count >= 3 ? sample.median : null,
-      yearChangePct: area.yearChangePct,
-    });
+    const facts = buildFacts(
+      stat,
+      { area: placeName(area, req.lang), city: placeName(city, req.lang) },
+      prop.askingPrice,
+      {
+        sampleCount: sample.count,
+        // A median of one or two unverified rows is noise, not a comparison.
+        sampleMedian: sample.count >= 3 ? sample.median : null,
+        yearChangePct: area.yearChangePct,
+      },
+    );
 
     // 3. Explanation: LLM phrasing, accepted only if every number in it traces back to facts.
     // A form-only search (no text) never calls the LLM.
@@ -152,7 +155,13 @@ export class PriceService {
     return {
       area: { id: area.id, lat: area.lat, lon: area.lon, type: area.type },
       explanation,
-      facts,
+      // shortcut: flat askingPrice/diffPct/verdict keep web builds from before `asking` working while Pages
+      // and Render deploy apart; drop once the new web build has been live a while.
+      facts: Object.assign(facts, {
+        askingPrice: facts.asking?.price ?? null,
+        diffPct: facts.asking?.diffPct ?? null,
+        verdict: facts.asking?.verdict ?? 'unknown',
+      }),
       parse,
       property: prop,
       series,

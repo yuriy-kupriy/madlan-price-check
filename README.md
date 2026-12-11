@@ -57,8 +57,8 @@ apps/api/src            NestJS, one folder per module (generated with the Nest C
   ingest/               IngestModule + IngestService (csv-parse), run.ts = one-off Nest context
   health/
 apps/web/src
-  api/                  axios endpoints + query keys
-  hooks/                useApiQuery / useApiMutation wrappers → useAreas, useMeta, useDataQuality, usePriceCheck
+  api/                  axios endpoints
+  hooks/                TanStack Query hooks (useAreas, useQuarters, useParsedText, useMeta, useDataQuality, usePriceCheck)
   components/ui         Base UI primitives (Select, Combobox, NumberField, Field, Dialog, Button) styled once
   components/map|check|charts|about|layout   feature components, each with its own *.module.css
   styles.css            design tokens + reset only; everything else is CSS Modules

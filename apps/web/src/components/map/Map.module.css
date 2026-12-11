@@ -33,7 +33,7 @@
   font-size: 0.82rem;
 }
 
-.quarterLabel {
+:global(.leaflet-tooltip).quarterLabel {
   background: rgb(255 255 255 / 0.85);
   border: 0;
   box-shadow: none;
@@ -46,7 +46,7 @@
 .quarterLabel:hover {
   text-decoration: underline;
 }
-.quarterSelected {
-  background: #c2410c;
+:global(.leaflet-tooltip).quarterSelected {
+  background: var(--quarter-selected);
   color: #fff;
 }

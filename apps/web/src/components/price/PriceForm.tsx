@@ -1,4 +1,5 @@
 import type { MetaResponse } from '@madlan/shared';
+import { PROPERTY_LIMITS } from '@madlan/shared/format';
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -70,7 +71,7 @@ export function PriceForm({
           <TextArea
             value={f.state.value}
             label={t('textLabel')}
-            maxLength={2000}
+            maxLength={PROPERTY_LIMITS.textMax}
             placeholder={t('textPlaceholder')}
             onChange={f.handleChange}
           />
@@ -120,8 +121,8 @@ export function PriceForm({
               value={f.state.value}
               label={t('rooms')}
               locale={locale}
-              max={15}
-              min={1}
+              max={PROPERTY_LIMITS.rooms.max}
+              min={PROPERTY_LIMITS.rooms.min}
               step={0.5}
               onChange={f.handleChange}
             />
@@ -133,8 +134,8 @@ export function PriceForm({
               value={f.state.value}
               label={t('size')}
               locale={locale}
-              max={2000}
-              min={15}
+              max={PROPERTY_LIMITS.sizeSqm.max}
+              min={PROPERTY_LIMITS.sizeSqm.min}
               onChange={f.handleChange}
             />
           )}
@@ -146,7 +147,7 @@ export function PriceForm({
                 value={f.state.value}
                 label={t('price')}
                 locale={locale}
-                min={100_000}
+                min={PROPERTY_LIMITS.askingPrice.min}
                 step={10_000}
                 onChange={f.handleChange}
               />

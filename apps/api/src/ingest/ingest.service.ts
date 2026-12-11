@@ -6,8 +6,15 @@ import { Injectable, Logger } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 
 import { normName } from '../common/text';
-import { type NadlanDoc, parseSampleRow, pricesFrom, toMultiPolygon, yearChangeFrom } from './ingest.parsers';
-import { IngestRepository, IngestWriter } from './ingest.repository';
+import {
+  type NadlanDoc,
+  parseSampleRow,
+  type PriceRow,
+  pricesFrom,
+  toMultiPolygon,
+  yearChangeFrom,
+} from './ingest.parsers';
+import { IngestRepository, IngestWriter, type NewArea } from './ingest.repository';
 
 // User decision: index values after this quarter are treated as unconfirmed (FRED revises the last point).
 const CONFIRMED_INDEX_UNTIL = '2026-01-01';
@@ -69,10 +76,9 @@ export class IngestService {
       this.readJson<Record<string, { en: null | string; geojson: null | { coordinates: unknown; type: string } }>>(
         'nominatim-districts.json',
       );
-    let n = 0;
-    for (const [id, d] of Object.entries(data))
-      n += await w.updateDistrict(Number(id), d.en, toMultiPolygon(d.geojson));
-    return n;
+    return w.updateDistricts(
+      Object.entries(data).map(([id, d]) => ({ id: Number(id), nameEn: d.en, polygon: toMultiPolygon(d.geojson) })),
+    );
   }
 
   /** Fallback English names from OSM place nodes. */
@@ -85,12 +91,14 @@ export class IngestService {
 
   /** CBS dictionary for names, nadlan for the ITM (EPSG:2039) point. */
   private async localities(w: IngestWriter) {
+    const areas: NewArea[] = [];
+    const prices: PriceRow[] = [];
     for (const it of this.readJson<CbsLocality[]>('cbs-localities.json')) {
       const l = it.localities;
       const code = Number(l.ID.id);
       const s = this.readJson<NadlanArea>(`nadlan/settlement-${code}.json`);
       const name = l.name_heb.replace(/\s+-/g, '-').trim();
-      await w.insertArea({
+      areas.push({
         cityId: code,
         id: code,
         nameEn: l.name_eng ? titleCase(l.name_eng.replace(/\s+-\s+/g, '-')) : null,
@@ -101,16 +109,19 @@ export class IngestService {
         y: s.y,
         yearChangePct: yearChangeFrom(s),
       });
-      await w.insertPrices(pricesFrom(s, 'locality', code));
+      prices.push(...pricesFrom(s, 'locality', code));
     }
+    await w.insertAreas(areas);
+    await w.insertPrices(prices);
   }
 
   private async neighborhoods(w: IngestWriter) {
-    let n = 0;
+    const areas: NewArea[] = [];
+    const prices: PriceRow[] = [];
     for (const f of readdirSync(join(this.raw, 'nadlan')).filter((f) => f.startsWith('neighborhood-'))) {
       const d = this.readJson<NadlanArea>(`nadlan/${f}`);
       const name = String(d.neighborhoodName).trim(); // a few official names are numbers ("2008")
-      await w.insertArea({
+      areas.push({
         cityId: d.settlementID,
         id: d.neighborhoodId,
         nameEn: null,
@@ -121,10 +132,11 @@ export class IngestService {
         y: d.y,
         yearChangePct: yearChangeFrom(d),
       });
-      await w.insertPrices(pricesFrom(d, 'neighborhood', d.neighborhoodId));
-      n++;
+      prices.push(...pricesFrom(d, 'neighborhood', d.neighborhoodId));
     }
-    return n;
+    await w.insertAreas(areas);
+    await w.insertPrices(prices);
+    return areas.length;
   }
 
   /** FRED QILN628BIS: BIS index (source CBS). Quarterly, observation_date = first day of quarter. */

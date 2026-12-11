@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 
 import { normName } from '../common/text';
 import { ZodPipe } from '../common/zod.pipe';
-import { PriceService } from './price.service';
 import {
   availableSlots,
   fillTemplate,
@@ -18,6 +17,7 @@ import {
 } from './explain';
 import { buildFacts, chooseStat, StatRow } from './facts';
 import { Place, preparse } from './preparse';
+import { PriceService } from './price.service';
 
 const place = (
   type: Place['type'],
@@ -110,9 +110,8 @@ describe('facts', () => {
       yearChangePct: 16.06,
     });
     expect(f).toMatchObject({
+      asking: { diffPct: 15, price: 4_600_000, verdict: 'above' },
       confidence: 'high',
-      diffPct: 15,
-      verdict: 'above',
       windowFrom: '2024-Q2',
       windowTo: '2026-Q1',
       yearChangePct: 16.1,

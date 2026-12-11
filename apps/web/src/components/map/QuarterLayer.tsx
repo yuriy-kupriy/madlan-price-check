@@ -1,12 +1,13 @@
 import { memo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GeoJSON, Pane, Tooltip, useMap } from 'react-leaflet';
+import { GeoJSON, Pane, Tooltip, useMap, useMapEvent } from 'react-leaflet';
 
-import { geoJSON } from 'leaflet';
+import { geoJSON, type Map as LeafletMap } from 'leaflet';
 import { clamp } from 'lodash-es';
 
 import { useQuarters } from '@/hooks/queries';
 import { quarterName } from '@/lib/format';
+import { PALETTE } from '@/lib/palette';
 
 import { ZOOM } from './types';
 
@@ -26,6 +27,23 @@ export function FitQuarter({ fit }: { fit: null | { id: number } }) {
   return null;
 }
 
+const overlaps = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/** Hides district labels that would cover one already shown; the selected one is placed first. */
+function declutter(map: LeafletMap) {
+  // react-leaflet Tooltips don't inherit the parent <Pane>: Leaflet puts them in tooltipPane.
+  const labels = [...(map.getPane('tooltipPane')?.querySelectorAll<HTMLElement>(`.${s.quarterLabel}`) ?? [])];
+  labels.sort((a, b) => +b.classList.contains(s.quarterSelected) - +a.classList.contains(s.quarterSelected));
+  const shown: DOMRect[] = [];
+  for (const el of labels) {
+    const r = el.getBoundingClientRect();
+    const hide = shown.some((o) => overlaps(r, o));
+    el.style.visibility = hide ? 'hidden' : '';
+    if (!hide) shown.push(r);
+  }
+}
+
 /**
  * Outlines and labels sit above the neighborhood fills and take no clicks, except the label itself.
  * A transparent copy underneath catches clicks on ground no neighborhood covers.
@@ -39,6 +57,8 @@ export const QuarterLayer = memo(function QuarterLayer({
 }) {
   const { i18n, t } = useTranslation();
   const features = useQuarters().data?.features ?? [];
+  const map = useMapEvent('zoomend', () => declutter(map));
+  useEffect(() => declutter(map), [map, features, selected, i18n.language]);
   return (
     <>
       <Pane name="quarter-areas" style={{ zIndex: 390 }}>
@@ -60,8 +80,8 @@ export const QuarterLayer = memo(function QuarterLayer({
               key={`${f.properties.id}-${sel}`}
               style={
                 sel
-                  ? { color: '#c2410c', fill: false, weight: 4 }
-                  : { color: '#191919', dashArray: '6 4', fill: false, weight: 2 }
+                  ? { color: PALETTE.quarterSelected, fill: false, weight: 4 }
+                  : { color: PALETTE.ink, dashArray: '6 4', fill: false, opacity: 0.5, weight: 1.5 }
               }
               data={f}
               interactive={false}

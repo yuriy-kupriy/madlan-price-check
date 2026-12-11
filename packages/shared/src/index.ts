@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+import { PROPERTY_LIMITS } from './format.js';
+
+export * from './format.js';
+
 const LANGS = ['he', 'en'] as const;
 export const Lang = z.enum(LANGS);
 export type Lang = z.infer<typeof Lang>;
@@ -20,15 +24,17 @@ const AreaId = z.number().int().positive().max(2_147_483_647); // the DB column 
 export const Property = z.object({
   cityCode: AreaId.nullable(),
   neighborhoodId: AreaId.nullable(),
-  rooms: z.number().min(1).max(15).nullable(),
-  sizeSqm: z.number().min(15).max(2000).nullable(),
-  askingPrice: z.number().min(100_000).max(300_000_000).nullable(),
+  rooms: z.number().min(PROPERTY_LIMITS.rooms.min).max(PROPERTY_LIMITS.rooms.max).nullable(),
+  sizeSqm: z.number().min(PROPERTY_LIMITS.sizeSqm.min).max(PROPERTY_LIMITS.sizeSqm.max).nullable(),
+  askingPrice: z.number().min(PROPERTY_LIMITS.askingPrice.min).max(PROPERTY_LIMITS.askingPrice.max).nullable(),
 });
 export type Property = z.infer<typeof Property>;
 
+export const ParseRequest = z.object({ text: z.string().max(PROPERTY_LIMITS.textMax) });
+
 export const CheckRequest = z
   .object({
-    text: z.string().trim().max(2000).optional(),
+    text: z.string().trim().max(PROPERTY_LIMITS.textMax).optional(),
     property: Property.partial().optional(),
     lang: z.preprocess((v) => (typeof v === 'string' ? v.toLowerCase() : v), Lang.default('he')),
   })
@@ -37,6 +43,7 @@ export type CheckRequest = z.input<typeof CheckRequest>;
 
 export type Confidence = 'high' | 'medium' | 'low';
 export type Level = 'neighborhood' | 'locality';
+export type Verdict = 'below' | 'within' | 'above';
 
 /** Every number the explanation may mention lives here. Computed by code, never by the model. */
 export interface Facts {
@@ -51,10 +58,8 @@ export interface Facts {
   quarters: number;
   windowFrom: string; // e.g. 2024-Q2
   windowTo: string;
-  askingPrice: number | null;
-  /** (asking - baseline) / baseline in percent, rounded. */
-  diffPct: number | null;
-  verdict: 'below' | 'within' | 'above' | 'unknown';
+  /** Present only when an asking price was given; price, diffPct and verdict always move together. */
+  asking: { diffPct: number; price: number; verdict: Verdict } | null;
   confidence: Confidence;
   /** Neighborhood's 12-month price change published by nadlan.gov.il, percent. */
   yearChangePct: number | null;
@@ -108,8 +113,3 @@ export interface MetaResponse {
   cities: (Option & { quarters: Quarter[]; neighborhoods: (Option & { quarterId: number | null })[] })[];
   indexQuarter: string;
 }
-
-export const quarterLabel = (d: Date | string) => {
-  const dt = typeof d === 'string' ? new Date(d) : d;
-  return `${dt.getUTCFullYear()}-Q${Math.floor(dt.getUTCMonth() / 3) + 1}`;
-};

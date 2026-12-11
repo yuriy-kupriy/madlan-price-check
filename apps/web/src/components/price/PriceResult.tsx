@@ -14,7 +14,7 @@ import ui from '@/components/ui/ui.module.css';
 
 const TrendChart = lazy(() => import('@/components/charts/TrendChart'));
 
-// memo: the panel re-renders on every keystroke; the result and its chart only change with a new answer.
+// memo: the result and its chart only change with a new answer.
 export const PriceResult = memo(function PriceResult({ r }: { r: CheckResponse }) {
   const { t } = useTranslation();
   const f = r.facts;
@@ -33,11 +33,11 @@ export const PriceResult = memo(function PriceResult({ r }: { r: CheckResponse }
         <>
           <div className={s.headline}>
             <h2 className={s.verdict}>
-              {t(`verdict.${f.verdict}`)}
-              {f.diffPct != null && (
+              {t(`verdict.${f.asking?.verdict ?? 'unknown'}`)}
+              {f.asking && (
                 <span className={s.diff}>
                   {' '}
-                  (<bdi dir="ltr">{signedPct(f.diffPct)}</bdi>)
+                  (<bdi dir="ltr">{signedPct(f.asking.diffPct)}</bdi>)
                 </span>
               )}
             </h2>
@@ -51,7 +51,7 @@ export const PriceResult = memo(function PriceResult({ r }: { r: CheckResponse }
             {t(`bucket.${f.bucket}`)}
           </div>
 
-          <RangeBar asking={f.askingPrice} avg={f.baseline} high={f.high} low={f.low} />
+          <RangeBar asking={f.asking?.price ?? null} avg={f.baseline} high={f.high} low={f.low} />
           <div className={`${ui.muted} ${ui.small}`}>
             {t('basedOn', { from: `\u2066${f.windowFrom}`, quarters: f.quarters, to: `${f.windowTo}\u2069` })}
           </div>

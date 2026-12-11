@@ -5,11 +5,6 @@ import { Injectable } from '@nestjs/common';
 
 import { AreaRow, AreasRepository, DataQualityRow } from './areas.repository';
 
-interface GeoFeatureCollection<P> {
-  features: { geometry: unknown; properties: P; type: 'Feature' }[];
-  type: 'FeatureCollection';
-}
-
 /** Data changes only on ingest (followed by a deploy/restart), so everything here is loaded once and kept in memory. */
 @Injectable()
 export class AreasService {
@@ -25,10 +20,11 @@ export class AreasService {
     return this.cached('quality', () => this.repo.dataQuality());
   }
 
-  geojson(): Promise<GeoFeatureCollection<AreaFeatureProps>> {
+  /** Pre-serialized GeoJSON string so repeated requests skip JSON.stringify over ~600 polygons. */
+  geojson(): Promise<string> {
     return this.cached('geo', async () => {
       const rows = await this.repo.findShapes();
-      return {
+      return JSON.stringify({
         features: rows.map((r) => {
           // 5 decimals ≈ 1 m: plenty for a marker, keeps the payload small.
           const center: [number, number] = [+r.lon.toFixed(5), +r.lat.toFixed(5)];
@@ -45,12 +41,12 @@ export class AreasService {
               sampleCount: r.sample_count,
               type: r.type,
               yearChangePct: r.year_change_pct,
-            },
+            } satisfies AreaFeatureProps,
             type: 'Feature',
           };
         }),
         type: 'FeatureCollection',
-      };
+      });
     });
   }
 
@@ -86,10 +82,11 @@ export class AreasService {
     return this.repo.findNeighborhoodId(cityCode, name);
   }
 
-  quarters(): Promise<GeoFeatureCollection<QuarterProps>> {
+  /** Pre-serialized GeoJSON string so repeated requests skip JSON.stringify. */
+  quarters(): Promise<string> {
     return this.cached('quarters', async () => {
       const rows = await this.repo.findQuarterShapes();
-      return {
+      return JSON.stringify({
         features: rows.map((r) => ({
           geometry: JSON.parse(r.g),
           properties: {
@@ -98,11 +95,11 @@ export class AreasService {
             nameEn: r.name_en,
             nameHe: r.name_he,
             number: r.number,
-          },
+          } satisfies QuarterProps,
           type: 'Feature',
         })),
         type: 'FeatureCollection',
-      };
+      });
     });
   }
 

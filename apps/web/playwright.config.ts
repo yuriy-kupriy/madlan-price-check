@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const WEB = 'http://localhost:5175';
+const PORT = process.env.E2E_PORT ?? '5175';
+const WEB = `http://localhost:${PORT}`;
 
 export default defineConfig({
   forbidOnly: !!process.env.CI,
@@ -25,7 +26,7 @@ export default defineConfig({
     },
     // Production build, not the dev server: Vite's on-demand dependency optimizer reloads the page mid-test.
     {
-      command: 'npx vite build && npx vite preview --port 5175 --strictPort',
+      command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
       env: { API_PROXY: 'http://localhost:3100' },
       reuseExistingServer: false,
       timeout: 120_000,

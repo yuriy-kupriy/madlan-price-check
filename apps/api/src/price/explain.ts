@@ -1,18 +1,9 @@
-import type { Facts, Lang, Property } from '@madlan/shared';
-
-const MONEY_FMT: Record<Lang, Intl.NumberFormat> = {
-  en: new Intl.NumberFormat('en-US', { currency: 'ILS', maximumFractionDigits: 0, style: 'currency' }),
-  he: new Intl.NumberFormat('he-IL', { currency: 'ILS', maximumFractionDigits: 0, style: 'currency' }),
-};
-const fmtMoney = (n: number, lang: Lang) => MONEY_FMT[lang].format(n);
-const signedPct = (n: number) => `${n > 0 ? '+' : ''}${n}%`;
+import { type Facts, type Lang, ltr, money, type Property, signedPct } from '@madlan/shared';
 
 const BUCKET = {
   en: { '3': '3-room', '4': '4-room', '5': '5+ room', all: 'all' },
   he: { '3': '3 חדרים', '4': '4 חדרים', '5': '5 חדרים ומעלה', all: 'כל הדירות' },
 };
-// LRI…PDI isolates keep Latin/number runs like "2024-Q2–2026-Q1" in order inside RTL text.
-const ltr = (s: string) => `\u2066${s}\u2069`;
 // Added by code, never left to the model: it has dropped this sentence before.
 const DISCLAIMER = {
   en: 'These are averages by room count only; size, floor and condition are not accounted for.',
@@ -31,11 +22,11 @@ const checkTextBasics = (text: string, lang: Lang): null | string => {
 
 /** Every number a valid explanation may contain, in the forms a writer would naturally use. */
 export function allowedNumbers(f: Facts, p: Property): number[] {
-  const money = [f.baseline, f.low, f.high, f.askingPrice, f.sampleMedian].filter((x): x is number => x != null);
+  const moneyVals = [f.baseline, f.low, f.high, f.asking?.price, f.sampleMedian].filter((x): x is number => x != null);
   const out: number[] = [];
-  for (const v of money)
+  for (const v of moneyVals)
     out.push(v, Math.round(v / 1000), +(v / 1e6).toFixed(1), +(v / 1e6).toFixed(2), +(v / 1e6).toFixed(3));
-  for (const v of [f.diffPct, f.yearChangePct, f.quarters, f.sampleCount, p.rooms, p.sizeSqm])
+  for (const v of [f.asking?.diffPct, f.yearChangePct, f.quarters, f.sampleCount, p.rooms, p.sizeSqm])
     if (v != null) out.push(v, Math.abs(v), Math.round(Math.abs(v)));
   for (const q of [f.windowFrom, f.windowTo]) {
     const [y, n] = q.split('-Q');
@@ -47,7 +38,7 @@ export function allowedNumbers(f: Facts, p: Property): number[] {
 
 /** Deterministic explanation. Used when the LLM is off, slow, failing, or its text fails validation. */
 export function templateExplanation(f: Facts, lang: Lang): string {
-  const m = (n: number) => fmtMoney(n, lang);
+  const m = (n: number) => money(n, lang);
   if (lang === 'he') {
     const where =
       f.areaLevel === 'neighborhood'
@@ -56,9 +47,9 @@ export function templateExplanation(f: Facts, lang: Lang): string {
     const parts = [
       `מחיר עסקה ממוצע ל${BUCKET.he[f.bucket]} ${where}: ${m(f.baseline)}, בטווח ${m(f.low)}–${m(f.high)} (${f.quarters} רבעונים, ${ltr(`${f.windowFrom}–${f.windowTo}`)}, מתואם למדד).`,
     ];
-    if (f.askingPrice != null && f.diffPct != null) {
-      const v = { above: 'מעל הטווח', below: 'מתחת לטווח', unknown: '', within: 'בתוך הטווח' }[f.verdict];
-      parts.push(`המחיר המבוקש ${m(f.askingPrice)} ${v} (${ltr(signedPct(f.diffPct))} מהממוצע).`);
+    if (f.asking) {
+      const v = { above: 'מעל הטווח', below: 'מתחת לטווח', within: 'בתוך הטווח' }[f.asking.verdict];
+      parts.push(`המחיר המבוקש ${m(f.asking.price)} ${v} (${ltr(signedPct(f.asking.diffPct))} מהממוצע).`);
     }
     parts.push(`רמת ביטחון: ${CONF.he[f.confidence]}. ${DISCLAIMER.he}`);
     return parts.join(' ');
@@ -70,11 +61,9 @@ export function templateExplanation(f: Facts, lang: Lang): string {
   const parts = [
     `Average deal price for ${BUCKET.en[f.bucket]} homes ${where}: ${m(f.baseline)}, range ${m(f.low)}–${m(f.high)} (${f.quarters} quarters, ${f.windowFrom}–${f.windowTo}, index-adjusted).`,
   ];
-  if (f.askingPrice != null && f.diffPct != null) {
-    const v = { above: 'above the range', below: 'below the range', unknown: '', within: 'within the range' }[
-      f.verdict
-    ];
-    parts.push(`The asking price ${m(f.askingPrice)} is ${v} (${signedPct(f.diffPct)} vs. the average).`);
+  if (f.asking) {
+    const v = { above: 'above the range', below: 'below the range', within: 'within the range' }[f.asking.verdict];
+    parts.push(`The asking price ${m(f.asking.price)} is ${v} (${signedPct(f.asking.diffPct)} vs. the average).`);
   }
   parts.push(`Confidence: ${CONF.en[f.confidence]}. ${DISCLAIMER.en}`);
   return parts.join(' ');
@@ -125,7 +114,7 @@ const hasSample = (f: Facts): f is Facts & { sampleMedian: number } =>
 /** Slots whose value exists for this shape; the model is told to use only these. */
 export function availableSlots(f: Facts): Slot[] {
   return SLOTS.filter((s) => {
-    if (s === 'askingPrice' || s === 'diffPct') return f.askingPrice != null;
+    if (s === 'askingPrice' || s === 'diffPct') return f.asking != null;
     if (s === 'yearChangePct') return f.yearChangePct != null;
     if (s === 'sampleMedian' || s === 'sampleCount') return hasSample(f);
     return true;
@@ -133,14 +122,14 @@ export function availableSlots(f: Facts): Slot[] {
 }
 
 export function fillTemplate(tpl: string, f: Facts, lang: Lang): string {
-  const m = (n: number) => fmtMoney(n, lang);
+  const m = (n: number) => money(n, lang);
   const pct = (n: number) => ltr(signedPct(n));
   const v: Record<Slot, string> = {
     areaName: f.areaName,
-    askingPrice: f.askingPrice == null ? '' : m(f.askingPrice),
+    askingPrice: f.asking ? m(f.asking.price) : '',
     baseline: m(f.baseline),
     cityName: f.cityName,
-    diffPct: f.diffPct == null ? '' : pct(f.diffPct),
+    diffPct: f.asking ? pct(f.asking.diffPct) : '',
     high: m(f.high),
     low: m(f.low),
     quarters: String(f.quarters),
@@ -159,7 +148,7 @@ export function shapeOf(f: Facts, lang: Lang) {
     confidence: f.confidence,
     lang,
     sample: !hasSample(f) ? null : f.sampleMedian > f.high ? 'higher' : f.sampleMedian < f.low ? 'lower' : 'similar',
-    verdict: f.verdict,
+    verdict: f.asking?.verdict ?? 'unknown',
     yearTrend: f.yearChangePct == null ? null : f.yearChangePct > 1 ? 'up' : f.yearChangePct < -1 ? 'down' : 'flat',
   };
 }

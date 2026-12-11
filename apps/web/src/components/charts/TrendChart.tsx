@@ -1,5 +1,4 @@
 import type { QuarterPoint } from '@madlan/shared';
-import { quarterLabel } from '@madlan/shared';
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,15 +13,11 @@ import { scalePoint } from '@tanstack/charts/scales/point';
 import { tooltip } from '@tanstack/charts/tooltip';
 import { curveMonotoneX } from 'd3-shape';
 
-import { compactMoney, money } from '@/lib/format';
+import { compactMoney, money, quarterLabel } from '@/lib/format';
+import { PALETTE } from '@/lib/palette';
 
 import s from './TrendChart.module.css';
 import ui from '@/components/ui/ui.module.css';
-
-const SERIES = '#257de0'; // categorical slot 1 / sequential 450
-const GRID = '#e7e7e7';
-const AXIS = '#666666';
-const BASELINE = '#c2c2c2';
 
 /** Lazy-loaded (TanStack Charts). One series, so no legend: the caption names it. Table view for accessibility. */
 export default function TrendChart({ series }: { series: QuarterPoint[] }) {
@@ -33,29 +28,29 @@ export default function TrendChart({ series }: { series: QuarterPoint[] }) {
   const data = series.map((p) => ({ ...p, label: quarterLabel(p.quarter) }));
   const prices = data.map((p) => p.adjustedPrice);
   const xy = { x: 'label', y: 'adjustedPrice' } as const;
-  const point = { ...xy, fill: SERIES, stroke: '#fff', strokeWidth: 2 };
+  const point = { ...xy, fill: PALETTE.accent, stroke: PALETTE.surface, strokeWidth: 2 };
   const definition = defineChart({
     focus: 'nearest-x',
     marks: [
-      whenFocused(ruleX(data, { stroke: BASELINE, x: 'label' }), { match: 'x' }),
-      lineY(data, { ...xy, curve: d3Curve(curveMonotoneX), stroke: SERIES, strokeWidth: 2 }),
+      whenFocused(ruleX(data, { stroke: PALETTE.axis, x: 'label' }), { match: 'x' }),
+      lineY(data, { ...xy, curve: d3Curve(curveMonotoneX), stroke: PALETTE.accent, strokeWidth: 2 }),
       dot(data, { ...point, r: 3 }),
       whenFocused(dot(data, { ...point, r: 5 }), { match: 'x' }),
     ],
     maxFocusDistance: Number.POSITIVE_INFINITY,
     scales: {
       x: {
-        axis: { line: { stroke: BASELINE, strokeOpacity: 1 }, ticks: { size: 0 } },
+        axis: { line: { stroke: PALETTE.axis, strokeOpacity: 1 }, ticks: { size: 0 } },
         scale: () => scalePoint().padding(0.2),
       },
       y: {
         axis: { line: false, ticks: { count: 4, format: (v: number) => compactMoney(v, lang), size: 0 } },
-        grid: { stroke: GRID, strokeOpacity: 1 },
+        grid: { stroke: PALETTE.hair, strokeOpacity: 1 },
         scale: scaleLinear().domain([Math.min(...prices) - 100000, Math.max(...prices) + 100000]),
         side: 'right',
       },
     },
-    theme: { focusRing: false, foreground: AXIS, muted: AXIS },
+    theme: { focusRing: false, foreground: PALETTE.ink2, muted: PALETTE.ink2 },
     tooltip,
   });
 

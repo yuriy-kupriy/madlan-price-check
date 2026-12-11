@@ -8,12 +8,11 @@ import { useTranslation } from 'react-i18next';
 import { CircleMarker, GeoJSON, Pane } from 'react-leaflet';
 
 import type { AreaCollection } from '@/api/endpoints';
+import { PALETTE } from '@/lib/palette';
 
 import { AreaTooltip } from './AreaTooltip';
 import { colorFor } from './colorScale';
 import type { Selection } from './types';
-
-const SELECTED_COLOR = '#db2777';
 
 interface FeatureProps {
   breaks: number[];
@@ -31,7 +30,7 @@ const AreaFeature = memo(function AreaFeature({ breaks, dir, f, lang, onPick, se
   const key = `${p.type}-${p.id}-${sel}`; // GeoJSON styles are applied on mount
   // 2px surface-colored edge separates adjacent fills; selection gets a thick pink ring, unlike the dark or orange district outlines.
   const style = {
-    color: sel ? SELECTED_COLOR : '#ffffff',
+    color: sel ? PALETTE.selected : PALETTE.surface,
     fillColor: fill,
     fillOpacity: p.baseline == null ? 0.35 : 0.7,
     weight: sel ? 5 : 2,
@@ -83,7 +82,7 @@ export const AreaLayer = memo(function AreaLayer({ breaks, features, onPick, sel
         {area && (
           <GeoJSON
             key={area.properties.id}
-            style={{ color: SELECTED_COLOR, fillColor: SELECTED_COLOR, fillOpacity: 0.25, weight: 5 }}
+            style={{ color: PALETTE.selected, fillColor: PALETTE.selected, fillOpacity: 0.25, weight: 5 }}
             data={area}
             interactive={false}
           />

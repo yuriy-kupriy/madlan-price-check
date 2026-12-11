@@ -1,14 +1,12 @@
-import { CheckRequest } from '@madlan/shared';
+import { CheckRequest, ParseRequest } from '@madlan/shared';
 
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { ZodPipe } from '../common/zod.pipe';
 import { PriceService } from './price.service';
-
-const ParseRequest = z.object({ text: z.string().max(2000) });
 
 @Controller('check')
 export class PriceController {

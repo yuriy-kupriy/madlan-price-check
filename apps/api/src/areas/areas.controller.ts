@@ -12,6 +12,7 @@ export class AreasController {
 
   @Get('areas')
   @Header('Cache-Control', CACHE_STATIC)
+  @Header('Content-Type', 'application/json; charset=utf-8')
   geojson() {
     return this.areas.geojson();
   }
@@ -30,6 +31,7 @@ export class AreasController {
 
   @Get('quarters')
   @Header('Cache-Control', CACHE_STATIC)
+  @Header('Content-Type', 'application/json; charset=utf-8')
   quarters() {
     return this.areas.quarters();
   }

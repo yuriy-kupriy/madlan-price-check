@@ -1,4 +1,4 @@
-import { type Level, ROOM_BUCKETS, type RoomBucket } from '@madlan/shared';
+import { type Level, PROPERTY_LIMITS, ROOM_BUCKETS, type RoomBucket } from '@madlan/shared';
 
 /** Pure parsers for raw snapshots. Unit-tested; no I/O. */
 
@@ -28,7 +28,8 @@ export const quarterStart = (year: number, month: number) => `${year}-${String(m
 export function parseSampleRow(r: Record<string, string>, cityCodes: Map<string, number>) {
   const city_id = cityCodes.get(r.city) ?? null;
   const rooms = /^\d+(\.5)?$/.test(r.rooms) ? Number(r.rooms) : null;
-  const price = /^\d+$/.test(r.price_nis) && Number(r.price_nis) >= 100_000 ? Number(r.price_nis) : null;
+  const price =
+    /^\d+$/.test(r.price_nis) && Number(r.price_nis) >= PROPERTY_LIMITS.askingPrice.min ? Number(r.price_nis) : null;
   const deal_date = /^\d{4}-\d{2}-\d{2}$/.test(r.deal_date) ? r.deal_date : null;
   return { city_id, deal_date, price, rooms };
 }
