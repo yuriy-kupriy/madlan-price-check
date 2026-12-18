@@ -21,7 +21,7 @@ services:
       - key: CORS_ORIGIN
         value: "https://yuriy-kupriy.github.io"
       - key: LLM_PROVIDER
-        value: "null"
+        value: "openrouter"
       - key: LLM_API_KEY
         sync: false
       - key: LLM_MODEL
